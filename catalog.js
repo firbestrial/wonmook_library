@@ -9,8 +9,9 @@
 
    차례
     1. 책 한 권 정리하기 (청구기호, 서가, 대출 상태)
-    2. 책 찾기
-    3. 화면에 쓰는 조각 (상태 배지, 청구기호 라벨)
+    2. 책 찾기 (검색, 좁히기, 정렬)
+    3. 자동 완성과 비슷한 책
+    4. 화면에 쓰는 조각 (상태 배지, 청구기호 라벨)
    ============================================================ */
 
 (function () {
@@ -94,6 +95,35 @@
     return String(text || "").toLowerCase().replace(/[\s.,:;!?'"·\-~()「」『』]/g, "");
   }
 
+  // 한글을 낱자로 풀어요: "별" → "ㅂㅕㄹ". 글자를 치는 도중("하느")에도 "하늘"을 찾고,
+  // 한 글자 틀린 말("대미안")과 비슷한 책("데미안")을 찾을 때 써요
+  const MIDDLE_SOUNDS = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+  const LAST_SOUNDS = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ",
+    "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+
+  function letters(text) {
+    const source = plain(text);
+    let out = "";
+    for (let i = 0; i < source.length; i += 1) {
+      const code = source.charCodeAt(i);
+      if (code >= 0xac00 && code <= 0xd7a3) {
+        const index = code - 0xac00;
+        out += FIRST_SOUNDS.charAt(Math.floor(index / 588)) + MIDDLE_SOUNDS.charAt(Math.floor((index % 588) / 28)) + LAST_SOUNDS[index % 28];
+      } else {
+        out += source.charAt(i);
+      }
+    }
+    return out;
+  }
+
+  // 글자마다 첫소리만: "하늘과 바람" → "ㅎㄴㄱㅂㄹ". "ㅎㄴㄱ"처럼 첫소리만 적어도 찾을 수 있게 해요
+  function firstSounds(text) {
+    const source = plain(text);
+    let out = "";
+    for (let i = 0; i < source.length; i += 1) out += firstSound(source.charAt(i)) || source.charAt(i);
+    return out;
+  }
+
   // 분류 번호 앞자리 → 주제 낱말. "수학"으로 찾으면 제목에 수학이 없어도 410번대 책이 나와요
   const SUBJECTS = {
     "0": "총류", "001": "지식 공부 학문", "004": "컴퓨터 인공지능", "005": "컴퓨터 프로그래밍 코딩",
@@ -133,6 +163,8 @@
       author: book.author,
       publisher: book.publisher || "",
       year: book.year || "",
+      isbn: book.isbn || "",
+      summary: book.summary || "",           // 책 소개 한두 문장
       cover: book.cover || "",
       kdc: String(book.kdc),
       callNumber: book.kdc + " " + (book.mark || makeMark(book)),
@@ -144,7 +176,9 @@
       // 아래는 검색할 때 쓰는 글
       plainTitle: plain(book.title),
       plainAuthor: plain(book.author),
+      plainPublisher: plain(book.publisher),
       titleWords: String(book.title || "").split(/\s+/).map(plain),   // 제목을 낱말로 나눈 것
+      titleSounds: firstSounds(book.title),                           // 제목의 첫소리
       subjects: subjectWords(book.kdc),
     };
   }
@@ -167,6 +201,11 @@
     return null;
   }
 
+  // 첫소리만 적은 말인지: "ㅎㄴㄱ"
+  function isSoundsOnly(term) {
+    return term.length >= 2 && /^[ㄱ-ㅎ]+$/.test(term);
+  }
+
   // 낱말 하나가 책과 얼마나 잘 맞는지를 점수로 매겨요. 안 맞으면 0
   function scoreOf(book, term) {
     // 한 글자 낱말("시")은 그 글자가 들어간 제목과 이름이 너무 많아요.
@@ -186,47 +225,275 @@
       return 0;
     }
 
-    // 두 글자부터: 제목 첫머리 4, 제목 3, 지은이 2, 주제나 분류 번호 1
+    // 두 글자부터: 제목 첫머리 4, 제목 3, 지은이 2, 주제나 분류 번호나 출판사 1
     if (book.plainTitle.indexOf(term) === 0) return 4;
     if (book.plainTitle.indexOf(term) !== -1) return 3;
     if (book.plainAuthor.indexOf(term) !== -1) return 2;
+    if (isSoundsOnly(term) && book.titleSounds.indexOf(term) !== -1) return book.titleSounds.indexOf(term) === 0 ? 1.8 : 1.4;
     // 주제는 낱말의 첫머리가 맞을 때만 ("과학"으로 찾을 때 "사회과학" 책이 딸려 나오지 않게)
     const bySubject = book.subjects.some(function (word) {
       return word.indexOf(term) === 0;
     });
     if (bySubject) return 1;
     if (/^\d+$/.test(term) && book.kdc.indexOf(term) === 0) return 1;
+    // 출판사는 이름을 다 적었을 때만 ("문학"으로 찾을 때 문학동네의 책이 모두 딸려 나오지 않게)
+    if (book.plainPublisher && book.plainPublisher === term) return 1;
     return 0;
   }
 
-  // 검색: 띄어 쓴 낱말이 모두 맞는 책만, 잘 맞는 순서로
-  function search(query, options) {
+  // 찾는 곳을 하나로 정했을 때의 점수
+  function scoreIn(book, term, scope) {
+    if (scope === "title") {
+      if (book.plainTitle.indexOf(term) === 0) return 4;
+      if (book.plainTitle.indexOf(term) !== -1) return 3;
+      if (isSoundsOnly(term) && book.titleSounds.indexOf(term) !== -1) return 1.5;
+      return 0;
+    }
+    if (scope === "author") return book.plainAuthor.indexOf(term) === 0 ? 3 : book.plainAuthor.indexOf(term) !== -1 ? 2 : 0;
+    if (scope === "publisher") return book.plainPublisher.indexOf(term) === 0 ? 3 : book.plainPublisher.indexOf(term) !== -1 ? 2 : 0;
+    if (scope === "subject") {
+      const bySubject = book.subjects.some(function (word) {
+        return word.indexOf(term) === 0;
+      });
+      if (bySubject) return 2;
+      return /^\d+$/.test(term) && book.kdc.indexOf(term) === 0 ? 1 : 0;
+    }
+    return scoreOf(book, term);
+  }
+
+  // 찾는 곳: 검색 페이지의 "전체에서, 제목에서 ..." 와 설정의 검색 기본값이 함께 써요
+  const SCOPES = [
+    { id: "all", name: "전체" },
+    { id: "title", name: "제목" },
+    { id: "author", name: "지은이" },
+    { id: "publisher", name: "출판사" },
+    { id: "subject", name: "주제" },
+  ];
+
+  // 분류: 분류 번호의 첫 자리
+  const CLASSES = [
+    { id: "0", name: "총류" }, { id: "1", name: "철학" }, { id: "2", name: "종교" }, { id: "3", name: "사회과학" },
+    { id: "4", name: "자연과학" }, { id: "5", name: "기술과학" }, { id: "6", name: "예술" }, { id: "7", name: "언어" },
+    { id: "8", name: "문학" }, { id: "9", name: "역사" },
+  ];
+
+  function classOf(book) {
+    return String(book.kdc).split(".")[0].padStart(3, "0").charAt(0);
+  }
+
+  function knownScope(scope) {
+    return SCOPES.some(function (item) {
+      return item.id === scope;
+    }) ? scope : "all";
+  }
+
+  // 찾는 말에 맞는 책과 점수. 대출 가능한 책만(availableOnly), 찾는 곳(scope)까지 봐요
+  function matches(query, options) {
     const terms = String(query || "").split(/\s+/).map(plain).filter(Boolean);
     if (terms.length === 0) return [];
     const availableOnly = Boolean(options && options.availableOnly);
+    const scope = knownScope(options && options.scope);
 
     const found = [];
     books.forEach(function (book) {
       if (availableOnly && book.available === 0) return;
       let total = 0;
       const matched = terms.every(function (term) {
-        const score = scoreOf(book, term);
+        const score = scoreIn(book, term, scope);
         total += score;
         return score > 0;
       });
       if (matched) found.push({ book: book, score: total });
     });
+    return found;
+  }
 
-    found.sort(function (a, b) {
-      return b.score - a.score || a.book.title.localeCompare(b.book.title, "ko");
-    });
+  const byTitle = function (a, b) {
+    return a.book.title.localeCompare(b.book.title, "ko");
+  };
+
+  // 검색: 띄어 쓴 낱말이 모두 맞는 책만.
+  //   options.availableOnly  대출 가능한 책만
+  //   options.scope          찾는 곳: all, title, author, publisher, subject
+  //   options.kdc            분류 번호 첫 자리 "0"~"9" (비우면 모든 분류)
+  //   options.sort           match(잘 맞는 순), title(제목순), new(최근에 나온 순)
+  function search(query, options) {
+    const wanted = options && options.kdc !== undefined && options.kdc !== null ? String(options.kdc) : "";
+    const sort = options && options.sort;
+    let found = matches(query, options);
+    if (wanted !== "") {
+      found = found.filter(function (item) {
+        return classOf(item.book) === wanted;
+      });
+    }
+
+    if (sort === "title") {
+      found.sort(byTitle);
+    } else if (sort === "new") {
+      found.sort(function (a, b) {
+        return (Number(b.book.year) || 0) - (Number(a.book.year) || 0) || byTitle(a, b);
+      });
+    } else {
+      found.sort(function (a, b) {
+        return b.score - a.score || byTitle(a, b);
+      });
+    }
     return found.map(function (item) {
       return item.book;
     });
   }
 
+  // 찾는 말에 맞는 책이 분류마다 몇 권인지: { "8": 12, "4": 3 }
+  function countByClass(query, options) {
+    const counts = {};
+    matches(query, options).forEach(function (item) {
+      const id = classOf(item.book);
+      counts[id] = (counts[id] || 0) + 1;
+    });
+    return counts;
+  }
 
-  /* 3. 화면에 쓰는 조각 ---------------------------------------- */
+  // 같은 주제의 다른 책: 분류 번호가 가까운 순서로
+  function sameSubject(book, limit) {
+    const digits = String(book.kdc).split(".")[0].padStart(3, "0");
+    const scored = [];
+    books.forEach(function (other) {
+      if (other === book) return;
+      const theirs = String(other.kdc).split(".")[0].padStart(3, "0");
+      let same = 0;
+      while (same < 3 && theirs.charAt(same) === digits.charAt(same)) same += 1;
+      if (same === 0) return;
+      scored.push({ book: other, score: same + (other.kdc === book.kdc ? 1 : 0) });
+    });
+    scored.sort(function (a, b) {
+      return b.score - a.score || byTitle(a, b);
+    });
+    return scored.slice(0, limit || 4).map(function (item) {
+      return item.book;
+    });
+  }
+
+
+  /* 3. 자동 완성과 비슷한 책 ----------------------------------- */
+
+  // 처음 쓸 때 한 번만 만들어 두는 목록
+  let hintList = null;      // 자동 완성에 쓰는 제목과 지은이
+  let letterList = null;    // 비슷한 책을 찾을 때 쓰는 낱자
+
+  // 글의 각 낱말에서 시작하는 뒷부분을 낱자로: "하늘과 바람" → ["ㅎㅏㄴㅡㄹㄱㅘㅂㅏㄹㅏㅁ", "ㅂㅏㄹㅏㅁ"]
+  function tails(text) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    return words.map(function (word, index) {
+      return letters(words.slice(index).join(""));
+    });
+  }
+
+  function buildHints() {
+    hintList = [];
+    const seen = {};
+    const add = function (text, kind) {
+      const key = kind + ":" + text;
+      if (!text || seen[key]) return;
+      seen[key] = true;
+      hintList.push({ text: text, kind: kind, tails: tails(text) });
+    };
+    books.forEach(function (book) {
+      add(book.title, "제목");
+    });
+    books.forEach(function (book) {
+      String(book.author || "").split(",").forEach(function (name) {
+        add(name.trim(), "지은이");
+      });
+    });
+  }
+
+  // 자동 완성: 두 글자부터, 제목이나 지은이의 낱말 첫머리가 맞는 것을 많아야 limit개.
+  // 낱자로 견주기 때문에 "하느"까지만 쳐도 "하늘과 바람과 별과 시"가 나와요
+  function suggest(text, limit) {
+    const typed = plain(text);
+    if (typed.length < 2) return [];
+    if (!hintList) buildHints();
+    const wanted = letters(typed);
+    const soundsOnly = isSoundsOnly(typed);
+
+    const found = [];
+    hintList.forEach(function (hint) {
+      let rank = -1;
+      for (let i = 0; i < hint.tails.length; i += 1) {
+        if (hint.tails[i].indexOf(wanted) === 0) {
+          rank = (i === 0 ? 0 : 2) + (hint.kind === "제목" ? 0 : 1);   // 제목 첫머리 0, 지은이 첫머리 1, 제목 속 낱말 2, 이름 속 낱말 3
+          break;
+        }
+      }
+      if (rank < 0 && soundsOnly && hint.kind === "제목" && firstSounds(hint.text).indexOf(typed) === 0) rank = 4;
+      if (rank >= 0) found.push({ text: hint.text, kind: hint.kind, rank: rank });
+    });
+    found.sort(function (a, b) {
+      return a.rank - b.rank || a.text.length - b.text.length || a.text.localeCompare(b.text, "ko");
+    });
+    return found.slice(0, limit || 5).map(function (item) {
+      return { text: item.text, kind: item.kind };
+    });
+  }
+
+  // 두 글이 얼마나 다른지: 한 글자를 넣거나 빼거나 바꾸는 횟수
+  function distance(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let previous = [];
+    for (let j = 0; j <= b.length; j += 1) previous.push(j);
+    for (let i = 1; i <= a.length; i += 1) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j += 1) {
+        const change = previous[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1);
+        row.push(Math.min(previous[j] + 1, row[j - 1] + 1, change));
+      }
+      previous = row;
+    }
+    return previous[b.length];
+  }
+
+  function likeness(a, b) {
+    const longest = Math.max(a.length, b.length);
+    return longest === 0 ? 0 : 1 - distance(a, b) / longest;
+  }
+
+  // 찾는 책이 없을 때 보여 줄 비슷한 책: 글자가 조금 틀려도 제목이나 지은이가 닮은 책을 골라요
+  function similar(query, limit) {
+    const wanted = letters(query);
+    if (wanted.length < 4) return [];
+    if (!letterList) {
+      letterList = books.map(function (book) {
+        return {
+          book: book,
+          title: letters(book.title),
+          words: String(book.title || "").split(/\s+/).map(letters).filter(function (word) {
+            return word.length >= 4;
+          }),
+          authors: String(book.author || "").split(",").map(letters),
+        };
+      });
+    }
+
+    const found = [];
+    letterList.forEach(function (item) {
+      let best = Math.max(likeness(wanted, item.title), likeness(wanted, item.title.slice(0, wanted.length)));
+      item.words.concat(item.authors).forEach(function (part) {
+        best = Math.max(best, likeness(wanted, part));
+      });
+      if (best >= 0.72) found.push({ book: item.book, score: best });
+    });
+    found.sort(function (a, b) {
+      return b.score - a.score || byTitle(a, b);
+    });
+    return found.slice(0, limit || 3).map(function (item) {
+      return item.book;
+    });
+  }
+
+
+  /* 4. 화면에 쓰는 조각 ---------------------------------------- */
 
   // 대출 상태 배지: "대출 가능" 또는 "대출 중"
   function statusBadge(book) {
@@ -252,8 +519,14 @@
   window.Catalog = {
     books: books,
     shelves: shelves,
+    scopes: SCOPES,
+    classes: CLASSES,
     find: find,
     search: search,
+    countByClass: countByClass,
+    sameSubject: sameSubject,
+    suggest: suggest,
+    similar: similar,
     shelfName: shelfName,
     shelfLink: shelfLink,
     shelfRange: shelfRange,

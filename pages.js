@@ -325,6 +325,7 @@
 
     const motionBox = form.querySelector('input[name="motion"]');
     const availableBox = form.querySelector('input[name="availableOnly"]');
+    const recentBox = form.querySelector('input[name="keepRecent"]');
 
     // 저장된 값을 화면의 단추와 체크 상자에 옮겨요
     function show(settings) {
@@ -333,6 +334,7 @@
       });
       if (motionBox) motionBox.checked = settings.motion === "reduce";
       if (availableBox) availableBox.checked = settings.availableOnly === true;
+      if (recentBox) recentBox.checked = settings.keepRecent === true;
     }
 
     function say(text) {
@@ -342,17 +344,33 @@
     form.addEventListener("change", function (event) {
       const input = event.target;
       let saved = false;
-      if (input.name === "theme" || input.name === "fontSize") {
+      if (input.name === "theme" || input.name === "fontSize" || input.name === "searchScope") {
         saved = P.write({ [input.name]: input.value });
       } else if (input.name === "motion") {
         saved = P.write({ motion: input.checked ? "reduce" : "system" });
       } else if (input.name === "availableOnly") {
         saved = P.write({ availableOnly: input.checked });
+      } else if (input.name === "keepRecent") {
+        saved = P.write({ keepRecent: input.checked });
+        // 기억하기를 끄면 그동안 기억한 말도 함께 지워요
+        if (!input.checked) {
+          P.clearRecent();
+          say(saved ? "저장했어요. 기억한 말도 지웠어요." : "이 브라우저에서는 저장할 수 없어서, 지금 이 화면에서만 바뀌어요.");
+          return;
+        }
       } else {
         return;
       }
       say(saved ? "저장했어요." : "이 브라우저에서는 저장할 수 없어서, 지금 이 화면에서만 바뀌어요.");
     });
+
+    const clearRecent = document.getElementById("recent-clear-all");
+    if (clearRecent) {
+      clearRecent.addEventListener("click", function () {
+        P.clearRecent();
+        say("기억한 말을 지웠어요.");
+      });
+    }
 
     const reset = document.getElementById("settings-reset");
     if (reset) {

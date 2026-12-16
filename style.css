@@ -133,7 +133,8 @@ a {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -141,6 +142,11 @@ input {
 img {
   display: block;
   max-width: 100%;
+}
+
+/* hidden을 붙인 것은 다른 모양 규칙이 있어도 보이지 않게 해요 */
+[hidden] {
+  display: none !important;
 }
 
 /* 키보드로 옮겨 다닐 때 지금 위치를 파란 테두리로 보여 줘요 */
