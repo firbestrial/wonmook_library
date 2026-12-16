@@ -36,6 +36,9 @@
   --gap-top: rgba(17, 24, 39, 0.1);         /* 책이 빠진 자리의 그늘: 위쪽 */
   --gap-bottom: rgba(17, 24, 39, 0.3);      /* 아래쪽 */
   --book-shadow: rgba(17, 24, 39, 0.26);
+  --photo-wall: #D8C9B3;                    /* 사진 책장: 그림이 뜨기 전의 바탕색 */
+  --photo-veil: #F3F4F6;                    /* 사진 책장을 한 겹 덮는 색 */
+  --dash-photo: rgba(17, 24, 39, 0.32);     /* 사진 책장 위의 줄표 */
 
   /* 이달의 책 크기. 멈춘 장면의 표지 크기예요. 스크롤 장면에서는 picks.js가 화면에 맞춰 다시 정해요 */
   --book-w: 160px;
@@ -59,6 +62,9 @@ html[data-theme="dark"] .scene {
   --gap-top: rgba(0, 0, 0, 0.3);
   --gap-bottom: rgba(0, 0, 0, 0.6);
   --book-shadow: rgba(0, 0, 0, 0.5);
+  --photo-wall: #40372D;
+  --photo-veil: #111419;
+  --dash-photo: rgba(255, 255, 255, 0.3);
 }
 
 
@@ -146,6 +152,47 @@ html[data-theme="dark"] .scene {
   inset: -14px;
   filter: blur(7px);
   opacity: 0;
+}
+
+/* 사진 책장: 그림 한 장을 깔고, 그림 속 빈자리에 이달의 책을 꽂아요.
+   그림 파일과 빈자리의 위치는 data.js의 pickShelf에 적혀 있어요. */
+.shelf--photo {
+  background: var(--photo-wall);
+}
+
+.shelf--photo .shelf-layer {
+  display: block;
+}
+
+.shelf-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;             /* 무대를 꽉 채우고, 넘치는 부분은 잘라요 */
+  object-position: var(--focus, 50% 50%);
+}
+
+html[data-theme="dark"] .shelf-photo {   /* 어두운 화면에서는 불을 낮춘 서가처럼 */
+  filter: brightness(0.6) saturate(0.85);
+}
+
+.shelf--photo .slot {          /* 그림 속 빈자리. 위치와 키는 picks.js가 무대 크기에 맞춰 정해요 */
+  position: absolute;
+  width: var(--slot-w, 28px);
+  background: none;
+}
+
+.shelf--photo .slot b {
+  height: 100%;
+}
+
+.shelf--photo .shelf-layer--soft {   /* 흐린 사본은 미리 흐리게 만들어 둔 그림 파일이에요 */
+  inset: 0;
+  filter: none;
+}
+
+.shelf--photo .shelf-veil {
+  background: var(--photo-veil);
 }
 
 .shelf-veil {                  /* 책장을 한 겹 덮어서 뒤로 물러나 보이게 해요 */
@@ -260,8 +307,13 @@ html[data-theme="dark"] .scene {
 
 .scene:not(.is-scrub) .shelf-row:nth-child(n + 3),
 .scene:not(.is-scrub) .shelf-layer--soft,
-.scene:not(.is-scrub) .shelf-veil {
+.scene:not(.is-scrub) .shelf-veil,
+.scene:not(.is-scrub) .shelf--photo .slot {
   display: none;
+}
+
+.scene:not(.is-scrub) .shelf-photo {
+  object-position: var(--focus-band, 50% 50%);
 }
 
 .scene:not(.is-scrub) .scene-book {
@@ -356,9 +408,18 @@ html[data-theme="dark"] .scene {
   height: 100%;
   overflow: hidden;
   border-radius: 2px;
-  background: linear-gradient(to bottom, var(--cover-from, #1F2E63), var(--cover-to, #0E1638));
+  /* 위에서부터: 윗선반의 그늘, 둥근 책등의 밝은 쪽과 어두운 쪽, 표지 색 */
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0) 9%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 24%, rgba(0, 0, 0, 0) 68%, rgba(0, 0, 0, 0.2)),
+    linear-gradient(to bottom, var(--cover-from, #1F2E63), var(--cover-to, #0E1638));
   color: var(--cover-ink, #FFFFFF);
   transform: rotateY(-90deg) translateZ(calc(var(--book-w) / 2));
+}
+
+/* 어두운 화면의 사진 책장은 불을 낮춘 것처럼 어두우니까, 꽂혀 있는 책등도 같이 낮춰요 */
+html[data-theme="dark"] .scene.is-scrub .shelf--photo ~ .scene-book .book-spine {
+  filter: brightness(0.72) saturate(0.9);
 }
 
 .book-spine-title {            /* 책등에 세로로 적은 제목 */
@@ -448,6 +509,10 @@ html[data-theme="dark"] .scene {
   border-radius: 2px;
   background: var(--dash);
   transition: background-color 0.3s var(--ease-out);
+}
+
+.shelf--photo ~ .scene-progress span:not(.is-now) {   /* 사진 위에서는 흰 줄표가 묻혀서 색을 바꿔요 */
+  background: var(--dash-photo);
 }
 
 .scene-progress span.is-now {
@@ -619,6 +684,12 @@ html[data-theme="dark"] .scene {
 
 .comment-delete:hover {
   color: var(--text);
+}
+
+
+.page-credit {                 /* 페이지 맨 아래에 작게 적는 그림 출처 */
+  margin: 28px auto 0;
+  padding-inline: 4px;
 }
 
 
