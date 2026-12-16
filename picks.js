@@ -115,8 +115,12 @@
 
 
   /* 2. 책장 그리기 ---------------------------------------------
-     책등을 하나씩 만들어 세 줄로 꽂아요. 두께, 키, 색은 정해진 순서로 뽑아서
-     열 때마다 같은 책장이 나와요. 가운데 줄에는 이달의 책이 꽂혀 있던 빈자리(.slot)가 있어요. */
+     책장은 두 가지예요.
+      - 사진 책장: data.js의 pickShelf에 그림 파일이 적혀 있으면 그 그림을 깔고,
+        그림 속 빈자리에 이달의 책을 꽂아요.
+      - 그린 책장: 그림 파일이 없거나 불러오지 못하면, 책등을 하나씩 만들어 세 줄로 꽂아요.
+        두께, 키, 색은 정해진 순서로 뽑아서 열 때마다 같은 책장이 나와요.
+     어느 쪽이든 이달의 책이 꽂혀 있는 자리(.slot)가 하나 있어요. */
 
   // 씨앗 숫자가 같으면 늘 같은 순서로 나오는 무작위 수
   function makeRandom(seed) {
@@ -132,9 +136,86 @@
   let sharpLayer = null;     // 또렷한 책장
   let softLayer = null;      // 미리 흐리게 해 둔 사본
   let veil = null;
-  let slot = null;           // 또렷한 책장의 빈자리에서, 책등이 차지하던 자리
+  let slot = null;           // 또렷한 책장에서, 꽂혀 있는 책등이 차지하는 자리
+  let photo = null;          // 사진 책장일 때: data.js의 pickShelf. 그린 책장이면 null
 
   function buildShelf() {
+    const wanted = data.pickShelf;
+    if (wanted && wanted.image && wanted.width > 0 && wanted.height > 0 && wanted.slot) {
+      buildPhotoShelf(wanted);
+    } else {
+      buildDrawnShelf();
+    }
+  }
+
+  // 그림에서 보여 줄 곳: [가로 %, 세로 %] → "50% 30%"
+  function focusText(focus, fallback) {
+    const list = Array.isArray(focus) && focus.length === 2 ? focus : fallback;
+    return Number(list[0]) + "% " + Number(list[1]) + "%";
+  }
+
+  function makePhoto(source) {
+    const image = new Image();
+    image.className = "shelf-photo";
+    image.alt = "";
+    image.decoding = "async";
+    image.src = source;
+    return image;
+  }
+
+  function buildPhotoShelf(wanted) {
+    photo = wanted;
+    shelf.classList.add("shelf--photo");
+    shelf.style.setProperty("--focus", focusText(wanted.focus, [50, 50]));
+    shelf.style.setProperty("--focus-band", focusText(wanted.bandFocus, [50, 50]));
+
+    sharpLayer = el("div", "shelf-layer");
+    const image = makePhoto(wanted.image);
+    const gap = el("i", "slot");
+    gap.append(el("b"));
+    sharpLayer.append(image, gap);
+
+    softLayer = el("div", "shelf-layer shelf-layer--soft");
+    softLayer.append(makePhoto(wanted.soft || wanted.image));
+
+    veil = el("div", "shelf-veil");
+    slot = gap.firstChild;
+    shelf.append(sharpLayer, softLayer, veil);
+
+    // 그림의 출처를 페이지 맨 아래에 작게 적어요
+    const credit = document.getElementById("shelf-credit");
+    if (credit && wanted.credit) {
+      credit.textContent = wanted.credit;
+      credit.hidden = false;
+    }
+
+    // 그림을 불러오지 못하면 그린 책장으로 바꿔요
+    image.addEventListener("error", function () {
+      if (!photo) return;
+      photo = null;
+      shelf.classList.remove("shelf--photo");
+      shelf.textContent = "";
+      if (credit) credit.hidden = true;
+      buildDrawnShelf();
+      updateMode();
+    });
+  }
+
+  // 무대 크기에 맞춰 그림이 얼마나 커지고 어디가 잘리는지 계산해서, 그림 속 빈자리에 .slot을 맞춰요.
+  // (그림은 무대를 꽉 채우게 커지고, 넘치는 부분은 focus에 적힌 비율로 잘려요)
+  function placePhotoSlot() {
+    const box = sharpLayer.getBoundingClientRect();
+    const scale = Math.max(box.width / photo.width, box.height / photo.height);
+    const focus = Array.isArray(photo.focus) && photo.focus.length === 2 ? photo.focus : [50, 50];
+    const left = ((box.width - photo.width * scale) * Number(focus[0])) / 100;
+    const top = ((box.height - photo.height * scale) * Number(focus[1])) / 100;
+    const gap = slot.parentNode;
+    gap.style.height = (photo.slot.height * scale).toFixed(2) + "px";
+    gap.style.top = (top + (photo.slot.bottom - photo.slot.height) * scale).toFixed(2) + "px";
+    gap.style.right = (box.width - (left + photo.slot.right * scale)).toFixed(2) + "px";
+  }
+
+  function buildDrawnShelf() {
     const random = makeRandom(20261216);
     const layer = el("div", "shelf-layer");
     let lastColor = 0;
@@ -347,6 +428,7 @@
     scene.style.setProperty("--spine-font", Math.min(bookD * 0.46, (bookH * 0.86) / (letters * 1.05)).toFixed(1) + "px");
 
     // 빈자리의 키에 맞춰, 꽂혀 있을 때의 책 크기(scale)를 정하고 빈자리의 너비를 책등 너비에 맞춰요
+    if (photo) placePhotoSlot();
     const restScale = slot.getBoundingClientRect().height / bookH;
     shelf.style.setProperty("--slot-w", (bookD * restScale).toFixed(2) + "px");
     const gap = slot.getBoundingClientRect();
