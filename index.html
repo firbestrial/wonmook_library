@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>원묵 도서관</title>
+  <meta name="description" content="원묵 도서관 홈페이지. 책을 찾고, 이달의 책과 다가오는 행사, 새로 들어온 책, 공지를 볼 수 있어요.">
+  <meta name="theme-color" content="#F3F4F6">
+  <meta name="color-scheme" content="light dark">
+
+  <!-- DEPLOY STEP: 사이트 주소가 정해지면 og:url과 og:image를 실제 주소로 넣어요 -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="원묵 도서관">
+  <meta property="og:description" content="책을 찾고, 이달의 책과 행사, 새로 들어온 책, 공지를 볼 수 있어요.">
+
+  <!-- 주소창 아이콘: 파란 바탕의 펼친 책 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
+
+  <!-- 글꼴: 화면 전체는 Pretendard, 이달의 책 인용문만 Noto Serif KR -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+
+  <!-- 저장해 둔 화면 설정(어두운 화면, 글자 크기, 움직임 줄이기)을 화면이 그려지기 전에 적용해요 -->
+  <script src="prefs.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <!-- 1. 상단 바: 도서관 이름, 메뉴 5개, 설정 버튼. 모든 페이지가 똑같아요. 메뉴를 고치면 모든 html 파일에서 같이 고쳐야 해요 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html" aria-current="page">원묵 도서관</a>
+
+      <!-- 휴대폰에서만 보이는 메뉴 버튼. 버튼 바로 다음에 메뉴가 와야 키보드로 이어서 갈 수 있어요 -->
+      <button class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기">
+        <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="주 메뉴">
+        <ul role="list">
+          <li><a href="search.html">자료 검색</a></li>
+          <li><a href="picks.html">이달의 책</a></li>
+          <li><a href="events.html">행사</a></li>
+          <li><a href="guide.html">이용 안내</a></li>
+          <li><a href="notices.html">공지</a></li>
+        </ul>
+      </nav>
+
+      <a class="icon-button settings-link" href="settings.html" aria-label="설정">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M3 6h7M16 6h1M3 14h1M10 14h7"/>
+          <circle cx="13" cy="6" r="2.4"/>
+          <circle cx="7" cy="14" r="2.4"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- 2. 검색: 책을 찾는 일만 해요 -->
+    <section class="search container" aria-labelledby="search-title">
+      <h1 id="search-title">오늘은 어떤 책을 펼쳐 볼까요?</h1>
+      <form class="search-form" action="search.html" method="get" role="search">
+        <label class="visually-hidden" for="search-input">책 검색</label>
+        <input class="search-input" id="search-input" name="q" type="search" placeholder="책 제목, 저자, 주제" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint">
+        <button class="search-button" type="submit">찾기</button>
+      </form>
+      <p class="search-hint" id="search-hint" role="status"></p>
+    </section>
+
+    <noscript>
+      <p class="container noscript">자바스크립트가 꺼져 있어서 책과 행사, 공지를 보여 드리지 못했어요.</p>
+    </noscript>
+
+    <!-- 3. 이달의 책: 카드 하나. 내용은 main.js가 data.js에서 가져와 그려요 -->
+    <section class="section container" aria-label="이달의 책">
+      <div id="pick"></div>
+    </section>
+
+    <!-- 4. 다가오는 행사: 가까운 행사 3개 -->
+    <section class="section container" aria-labelledby="events-title">
+      <div class="section-head reveal-item">
+        <h2 id="events-title">다가오는 행사</h2>
+        <a class="more" href="events.html">전체 일정 <span class="arrow" aria-hidden="true">›</span></a>
+      </div>
+      <ul class="event-list" id="event-list" role="list"></ul>
+    </section>
+
+    <!-- 5. 새로 들어온 책: 표지 6권 -->
+    <section class="section container" aria-labelledby="books-title">
+      <div class="section-head reveal-item">
+        <h2 id="books-title">새로 들어온 책</h2>
+        <a class="more" href="new-books.html">모두 보기 <span class="arrow" aria-hidden="true">›</span></a>
+      </div>
+      <div class="book-scroller" id="book-scroller">
+        <ul class="book-list" id="book-list" role="list"></ul>
+      </div>
+    </section>
+
+    <!-- 6. 공지: 최근 공지 3줄 -->
+    <section class="section container" aria-labelledby="notices-title">
+      <div class="section-head reveal-item">
+        <h2 id="notices-title">공지</h2>
+        <a class="more" href="notices.html">전체 공지 <span class="arrow" aria-hidden="true">›</span></a>
+      </div>
+      <ul class="card notice-list reveal-item" id="notice-list" role="list"></ul>
+    </section>
+  </main>
+
+  <!-- 7. 바닥글: 위치, 운영 시간, 문의. 운영 시간은 사이트에서 여기에만 적어요 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-name">원묵 도서관</p>
+      <dl class="footer-info">
+        <div><dt>위치</dt><dd>본관 3층</dd></div>
+        <div><dt>운영 시간</dt><dd>평일 08:30~16:30</dd></div>
+        <div><dt>문의</dt><dd>내선 123</dd></div>
+      </dl>
+    </div>
+  </footer>
+
+  <!-- data.js(내용)를 먼저, main.js(그리기)를 나중에 불러와요 -->
+  <script src="data.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
