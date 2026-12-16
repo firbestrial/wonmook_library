@@ -1,0 +1,950 @@
+/* ============================================================
+   style.css  원묵 도서관 메인 화면의 모양
+
+   차례
+    1. 색과 크기 변수      7. 다가오는 행사
+    2. 기본               8. 새로 들어온 책
+    3. 함께 쓰는 부품      9. 공지
+    4. 상단 바           10. 바닥글
+    5. 검색              11. 움직임
+    6. 이달의 책          12. 휴대폰 (768px 이하)
+   ============================================================ */
+
+
+/* 1. 색과 크기 변수 ------------------------------------------
+   색을 바꾸고 싶으면 여기만 고치면 돼요. */
+:root {
+  --bg: #F3F4F6;            /* 바탕 */
+  --card: #FFFFFF;          /* 카드 */
+  --text: #111827;          /* 본문 글씨 */
+  --muted: #6B7280;         /* 보조 글씨: 흰 카드 위에서 써요 (대비 4.83:1) */
+  --muted-on-bg: #5F6673;   /* 보조 글씨: 회색 바탕 위에서 써요 (대비 5.25:1) */
+  --accent: #2B59E6;        /* 포인트 파랑 */
+  --accent-hover: #2550D6;  /* 파랑 버튼에 마우스를 올렸을 때 */
+  --badge-bg: #EAF0FF;      /* 날짜 배지 바탕 */
+  --line: #E5E7EB;          /* 옅은 구분선 */
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-serif: "Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, Batang, serif;
+
+  --content-max: 1200px;    /* 콘텐츠 최대 폭 */
+  --gutter: 24px;           /* 화면 양옆 여백 */
+  --section-gap: 64px;      /* 섹션 사이 간격 */
+  --radius-card: 24px;
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 16px rgba(17, 24, 39, 0.03);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* 2. 기본 ---------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;          /* 한글이 낱말 중간에서 끊기지 않게 */
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul, dl, dd, blockquote {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* 키보드로 옮겨 다닐 때 지금 위치를 파란 테두리로 보여 줘요 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+main:focus {
+  outline: none;
+}
+
+
+/* 3. 함께 쓰는 부품 ------------------------------------------ */
+
+/* 가운데 정렬된 콘텐츠 폭 */
+.container {
+  width: min(100% - 2 * var(--gutter), var(--content-max));
+  margin-inline: auto;
+}
+
+/* 화면에는 안 보이고 화면 낭독기만 읽는 글 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 키보드 사용자를 위한 "본문으로 건너뛰기" */
+.skip-link {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: #FFFFFF;
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* 흰 카드: 모서리 24px, 테두리 없이 아주 옅은 그림자 */
+.card {
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.section {
+  margin-top: var(--section-gap);
+}
+
+/* 섹션 제목 줄: 왼쪽 제목, 오른쪽 더 보기 */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 4px 16px;
+}
+
+.section-head h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.more {
+  flex: none;
+  margin: -10px -6px;
+  padding: 10px 6px;            /* 누르는 영역을 44px로 넓혀요 */
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted-on-bg);
+  transition: color 0.2s var(--ease-out);
+}
+
+.more:hover {
+  color: var(--text);
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 0.25s var(--ease-out);
+}
+
+/* 내용이 없을 때 보여 주는 한 줄 */
+.empty {
+  flex: 1;
+  grid-column: 1 / -1;
+  padding: 28px 32px;
+  color: var(--muted);
+}
+
+/* 책 표지: 그림이 없으면 색 사각형에 제목과 저자를 적은 임시 표지 */
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 2 / 3;
+  padding: 11%;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(160deg, var(--cover-from, #3C4A5C), var(--cover-to, #1E2732));
+  color: var(--cover-ink, #FFFFFF);
+  box-shadow: inset 5px 0 0 rgba(255, 255, 255, 0.1), 0 6px 16px rgba(17, 24, 39, 0.1);
+}
+
+.cover::before {              /* 임시 표지의 동그라미 */
+  content: "";
+  position: absolute;
+  top: 9%;
+  right: 13%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--cover-dot, #F4D88A);
+}
+
+.cover-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1rem;
+  font-size: clamp(0.8125rem, 13cqw, 1.375rem);   /* 표지 폭에 맞춰 커지고 작아져요 */
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;       /* 제목이 아주 길어도 네 줄까지만 */
+  line-clamp: 4;
+}
+
+.cover-author {
+  display: -webkit-box;
+  margin-top: 6%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-size: clamp(0.75rem, 8cqw, 0.875rem);
+  font-weight: 500;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cover--image {               /* 실제 표지 그림이 있을 때 */
+  padding: 0;
+  background: var(--line);
+}
+
+.cover--image::before {
+  display: none;
+}
+
+.cover--image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 자바스크립트가 꺼져 있으면 내용을 그릴 수 없으니, 빈 섹션 대신 안내 한 줄만 보여 줘요 */
+html:not(.js) .section {
+  display: none;
+}
+
+.noscript {
+  margin-top: var(--section-gap);
+  color: var(--muted-on-bg);
+  text-align: center;
+}
+
+
+/* 4. 상단 바 ------------------------------------------------- */
+.site-header {
+  position: relative;
+  z-index: 10;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 72px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: auto;
+  border-radius: 8px;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.site-nav {
+  margin-right: 12px;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: 4px;
+}
+
+.site-nav a {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  color: var(--muted-on-bg);
+  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+}
+
+.site-nav a:hover {
+  background: rgba(17, 24, 39, 0.05);
+  color: var(--text);
+}
+
+.site-nav a[aria-current="page"] {   /* 지금 보고 있는 메뉴 */
+  background: var(--badge-bg);
+  color: var(--accent);
+}
+
+/* 설정 버튼과 휴대폰 메뉴 버튼 */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--muted-on-bg);
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out);
+}
+
+.icon-button:hover {
+  color: var(--text);
+}
+
+.menu-toggle {
+  display: none;               /* PC에서는 숨겨요 */
+}
+
+.menu-icon {
+  display: grid;
+  gap: 4px;
+}
+
+.menu-icon span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.25s var(--ease-out), opacity 0.2s var(--ease-out);
+}
+
+/* 메뉴가 열리면 줄 세 개가 X 모양으로 바뀌어요 */
+.menu-toggle[aria-expanded="true"] .menu-icon span:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded="true"] .menu-icon span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-icon span:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+
+/* 5. 검색 ---------------------------------------------------- */
+.search {
+  position: relative;
+  padding-top: 72px;
+  text-align: center;
+}
+
+.search h1 {
+  font-size: clamp(1.75rem, 1.15rem + 2.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 680px;
+  margin: 28px auto 0;
+  padding: 6px 6px 6px 24px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px rgba(17, 24, 39, 0.06);
+  transition: box-shadow 0.2s var(--ease-out);
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 1.125rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+.search-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.search-input:focus-visible {
+  outline-offset: 6px;
+}
+
+/* 글을 쓰는 동안에는 검색창 전체에 파란 테두리를 둘러요 */
+@supports selector(:has(*)) {
+  .search-input:focus-visible {
+    outline: none;
+  }
+
+  .search-form:has(.search-input:focus-visible) {
+    box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(17, 24, 39, 0.06);
+  }
+}
+
+.search-button {
+  flex: none;
+  padding: 14px 28px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+}
+
+.search-button:hover {
+  background: var(--accent-hover);
+}
+
+.search-button:active {
+  transform: scale(0.97);
+}
+
+/* 빈 칸으로 찾기를 눌렀을 때 안내가 나오는 자리 (검색창 바로 아래 여백) */
+.search-hint {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  color: var(--muted-on-bg);
+}
+
+
+/* 6. 이달의 책 ----------------------------------------------- */
+.pick-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 48px;
+  padding: 48px 56px;
+}
+
+.pick-label {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--accent);
+}
+
+.pick-quote {                 /* 이 사이트에서 명조체는 이 문장 하나뿐이에요 */
+  margin-top: 14px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.375rem, 1rem + 1.55vw, 2rem);
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+.pick-title {
+  margin-top: 24px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.pick-author {
+  color: var(--muted);
+}
+
+.pick-more {
+  display: inline-block;
+  margin-top: 24px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.2s var(--ease-out);
+}
+
+/* 링크의 누르는 영역을 카드 전체로 넓혀요 */
+.pick-more::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.pick-more:focus-visible {
+  outline: none;
+}
+
+.pick-more:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.pick-cover {
+  width: clamp(160px, 17vw, 200px);
+  transition: transform 0.35s var(--ease-out);
+}
+
+
+/* 7. 다가오는 행사 ------------------------------------------- */
+.event-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.event-card {
+  padding: 24px 26px 26px;
+}
+
+.event-date {                 /* 파란 날짜 배지 */
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--badge-bg);
+  color: var(--accent);
+  line-height: 1.4;
+}
+
+.event-date .date-number {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.event-date .date-weekday {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.event-title {
+  margin-top: 16px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.event-place {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+
+/* 8. 새로 들어온 책 ------------------------------------------ */
+.book-scroller {
+  position: relative;          /* 낭독기용 숨은 글이 이 상자 밖으로 삐져나가지 않게 */
+}
+
+.book-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.book-title {
+  display: -webkit-box;
+  margin-top: 12px;
+  overflow: hidden;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;       /* 제목이 길면 두 줄까지만 */
+  line-clamp: 2;
+}
+
+
+/* 9. 공지 ---------------------------------------------------- */
+.notice-list {
+  padding: 8px 32px;
+}
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  padding: 20px 0;
+}
+
+.notice + .notice {
+  border-top: 1px solid var(--line);
+}
+
+.notice-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.notice-date {
+  flex: none;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.notice-list .empty {
+  padding: 20px 0;
+}
+
+
+/* 10. 바닥글 ------------------------------------------------- */
+.site-footer {
+  margin-top: 80px;
+  padding: 28px 0 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted-on-bg);
+  font-size: 0.9375rem;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 40px;
+}
+
+.footer-name {
+  margin-right: auto;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.footer-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 40px;
+}
+
+.footer-info div {
+  display: flex;
+  gap: 8px;
+}
+
+.footer-info dt {
+  font-weight: 600;
+}
+
+
+/* 11. 움직임 -------------------------------------------------
+   화면에 들어올 때 살짝 떠오르고, 마우스를 올리면 부드럽게 반응해요.
+   기기에서 "동작 줄이기"를 켠 사람에게는 움직임을 모두 꺼요. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* main.js가 준비를 마치면 html에 reveal-on을 붙여요 */
+  html.reveal-on:not([data-motion="reduce"]) .reveal-item {
+    opacity: 0;
+  }
+
+  /* 섹션이 화면에 들어오면(is-seen) 안의 조각들이 차례로 나타나요 */
+  html.reveal-on:not([data-motion="reduce"]) .is-seen .reveal-item {
+    opacity: 1;
+    animation: rise 0.6s var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}
+
+@media (hover: hover) {
+  .pick-card:hover .pick-more {
+    color: var(--text);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* 이달의 책 카드에 마우스를 올리면 표지가 책장에서 살짝 뽑혀요 */
+  html:not([data-motion="reduce"]) .pick-card:hover .pick-cover {
+    transform: translateY(-6px);
+  }
+
+  html:not([data-motion="reduce"]) .pick-card:hover .arrow,
+  html:not([data-motion="reduce"]) .more:hover .arrow {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .pick-card:focus-within .pick-cover {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 나중에 설정 페이지의 "움직임 줄이기"가 html에 data-motion="reduce"를 붙이면 똑같이 꺼져요 */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+
+/* 12. 휴대폰 (768px 이하) ------------------------------------ */
+@media (max-width: 768px) {
+  :root {
+    --gutter: 20px;
+    --section-gap: 44px;
+  }
+
+  /* 상단 바: 메뉴 5개를 버튼 하나로 접어요 */
+  .header-inner {
+    flex-wrap: wrap;
+    min-height: 64px;
+  }
+
+  .logo {
+    font-size: 1.1875rem;
+  }
+
+  .js .menu-toggle {
+    display: inline-grid;
+    order: 2;                  /* 화면에서는 설정 버튼 오른쪽, 맨 끝에 둬요 */
+  }
+
+  .settings-link {
+    order: 1;
+  }
+
+  .site-nav {                  /* 자바스크립트가 꺼져 있으면 메뉴를 그대로 펼쳐 둬요 */
+    order: 3;
+    width: 100%;
+    margin: 0 0 8px;
+  }
+
+  .site-nav ul {
+    flex-wrap: wrap;
+  }
+
+  .js .site-nav {              /* 접힌 메뉴: 상단 바 아래에 뜨는 흰 판 */
+    position: absolute;
+    top: 100%;
+    right: var(--gutter);
+    left: var(--gutter);
+    width: auto;
+    margin: 0;
+    padding: 8px;
+    border-radius: 20px;
+    background: var(--card);
+    box-shadow: 0 12px 32px rgba(17, 24, 39, 0.12);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out), visibility 0s linear 0.2s;
+  }
+
+  .js .menu-open .site-nav {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .js .site-nav ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .js .site-nav a {
+    padding: 12px 16px;
+    color: var(--text);
+  }
+
+  /* 검색 */
+  .search {
+    padding-top: 28px;
+  }
+
+  .search-form {
+    margin-top: 20px;
+    padding: 6px 6px 6px 18px;
+    border-radius: 18px;
+  }
+
+  .search-input {
+    font-size: 1rem;
+  }
+
+  .search-button {
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 1rem;
+  }
+
+  .search-hint {
+    margin-top: 10px;
+  }
+
+  .section-head h2 {
+    font-size: 1.25rem;
+  }
+
+  /* 이달의 책: 표지를 위로 */
+  .pick-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .pick-cover {
+    order: -1;
+    width: clamp(128px, 24vw, 168px);
+  }
+
+  .pick-title {
+    margin-top: 18px;
+  }
+
+  .pick-more {
+    margin-top: 18px;
+  }
+
+  /* 행사 카드: 세로로 */
+  .event-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .event-card {
+    padding: 20px 22px 22px;
+  }
+
+  .event-title {
+    margin-top: 12px;
+  }
+
+  /* 새 책: 옆으로 넘기기. 휴대폰에서는 한 화면에 2.5권이 보여요.
+     화면이 넓어져도 표지가 너무 커지지 않게 180px에서 멈춰요 */
+  .book-scroller {
+    margin: -4px calc(-1 * var(--gutter)) -16px;
+    padding: 4px var(--gutter) 16px;
+    overflow-x: auto;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x proximity;
+  }
+
+  .book-list {
+    display: flex;
+    gap: 12px;
+  }
+
+  .book-list::after {          /* 끝까지 넘겼을 때 마지막 표지 오른쪽에도 여백을 둬요 */
+    content: "";
+    flex: 0 0 calc(var(--gutter) - 12px);
+  }
+
+  .book {
+    flex: 0 0 min(calc((100% + var(--gutter) - 2 * 12px) / 2.5), 180px);
+    scroll-snap-align: start;
+  }
+
+  /* 공지 */
+  .notice-list {
+    padding: 4px 20px;
+  }
+
+  .notice {
+    gap: 16px;
+    padding: 16px 0;
+  }
+
+  .notice-title {
+    font-size: 1rem;
+  }
+
+  /* 바닥글: 한 줄씩 쌓아요 */
+  .site-footer {
+    margin-top: 56px;
+    padding: 24px 0 40px;
+  }
+
+  .footer-inner,
+  .footer-info {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .footer-name {
+    margin: 0 0 4px;
+  }
+}
