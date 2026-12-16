@@ -2,8 +2,9 @@
    data.js  화면에 보이는 내용은 모두 이 파일에 있어요.
 
    내용을 바꾸려면 이 파일만 고치면 돼요. 화면은 스크립트가 다시 그려요.
-   지금 들어 있는 것은 모두 예시 자료예요.
-   (자료 검색에 나오는 책 100권은 books.js에 따로 있어요.)
+   직접 고쳐도 되고, 내용 편집 화면(edit.html)에서 고친 뒤 새 파일로 받아도 돼요.
+   내용 편집 화면에서 받은 파일에는 손으로 적어 둔 설명이 남지 않아요.
+   (자료 검색에 나오는 책 목록은 books.js에 따로 있어요.)
 
    날짜는 "2026-12-18"처럼 연-월-일로 적어요.
    요일과 "12.18" 같은 표시는 스크립트가 날짜를 보고 만들어요.
@@ -25,20 +26,21 @@ const LIBRARY_DATA = {
       month: 12,
       title: "하늘과 바람과 별과 시",
       author: "윤동주",
-      cover: "",                       // 표지 그림 경로. 비워 두면 임시 표지가 나와요
-      quote: [                         // 책 속 한 문장. 한 칸이 화면의 한 줄
+      cover: "",                      // 표지 그림 경로. 비워 두면 임시 표지가 나와요
+      quote: [                        // 책 속 한 문장. 한 칸이 화면의 한 줄
         "죽는 날까지 하늘을 우러러",
         "한 점 부끄럼이 없기를",
       ],
-      quoteFrom: "「서시」에서",        // 그 문장이 나온 곳
+      quoteFrom: "「서시」에서",      // 그 문장이 나온 곳
+      // intro는 "이런 책이에요"에, note는 "사서 선생님 추천"에 나오는 글
       intro: "윤동주가 남긴 시를 모은 시집이에요. 「서시」, 「별 헤는 밤」, 「자화상」이 여기에 실려 있어요. 시인이 세상을 떠난 뒤인 1948년에 처음 나왔어요.",
       note: "시 한 편이 짧아서 쉬는 시간에도 읽을 수 있어요. 마음에 드는 시를 하나 골라 소리 내어 읽어 보세요.",
-      together: [                      // 함께 읽으면 좋은 책 3권: 제목, 지은이, 추천 이유
+      together: [                     // 함께 읽으면 좋은 책 3권: 제목, 지은이, 추천 이유
         { title: "진달래꽃", author: "김소월", reason: "같은 시대의 시를 더 읽고 싶다면" },
         { title: "날개", author: "이상", reason: "1930년대 경성의 다른 목소리를 듣고 싶다면" },
         { title: "운수 좋은 날", author: "현진건", reason: "짧지만 오래 남는 이야기를 찾는다면" },
       ],
-      comments: [                      // 한 줄 감상 (예시)
+      comments: [                     // 처음부터 보여 줄 한 줄 감상
         "서시를 끝까지 외우게 됐어요.",
         "별 헤는 밤이 제일 좋았다.",
         "짧은 시인데 오래 생각하게 된다.",
@@ -92,19 +94,19 @@ const LIBRARY_DATA = {
     },
   ],
 
-  /* 이달의 책 페이지에서 책을 꺼내는 책장 그림.
+  /* 이달의 책 페이지에서 책을 꺼내는 책장 그림. 내용 편집 화면에서는 바꾸지 않는 부분이에요.
         image를 비워 두면("") 그림 없이 코드로 그린 책장이 나와요.
         다른 사진(예: 우리 도서관 서가)으로 바꾸려면 파일 경로와 아래 숫자를 그 사진에 맞게 고쳐요.
         숫자는 모두 그림의 왼쪽 위에서 잰 픽셀이에요. */
   pickShelf: {
-    image: "images/shelf.webp",            // 또렷한 책장 그림
-    soft: "images/shelf-soft.webp",        // 같은 그림을 흐리게 줄여 둔 것 (책을 꺼낸 뒤의 배경)
-    width: 1186,                           // 그림의 가로, 세로
-    height: 768,
-    slot: { right: 724, bottom: 296, height: 206 },   // 이달의 책이 꽂힐 자리: 책등의 오른쪽 끝, 선반 윗면, 책의 키
-    focus: [50, 30],                       // 스크롤 장면에서 그림이 넘칠 때 보여 줄 곳 (가로 %, 세로 %)
-    bandFocus: [50, 10],                   // 멈춘 장면의 책장 띠에서 보여 줄 곳
-    credit: "책장 사진은 AI(Gemini)로 만든 그림이에요.",   // 페이지 맨 아래에 작게 적는 출처. 직접 찍은 사진으로 바꾸면 지워요
+    image: "images/shelf.webp",       // 또렷한 책장 그림
+    soft: "images/shelf-soft.webp",   // 같은 그림을 흐리게 줄여 둔 것 (책을 꺼낸 뒤의 배경)
+    width: 1186,                      // 그림의 가로
+    height: 768,                      // 그림의 세로
+    slot: { right: 724, bottom: 296, height: 206 },  // 이달의 책이 꽂힐 자리: 책등의 오른쪽 끝, 선반 윗면, 책의 키
+    focus: [50, 30],                  // 스크롤 장면에서 그림이 넘칠 때 보여 줄 곳 (가로 %, 세로 %)
+    bandFocus: [50, 10],              // 멈춘 장면의 책장 띠에서 보여 줄 곳
+    credit: "책장 사진은 AI(Gemini)로 만든 그림이에요.",  // 페이지 맨 아래에 작게 적는 출처. 직접 찍은 사진으로 바꾸면 지워요
   },
 
   /* 2. 행사: 순서는 상관없어요. 지난 행사는 알아서 빠져요.
@@ -173,7 +175,7 @@ const LIBRARY_DATA = {
     },
   ],
 
-  /* 5. 이용 안내: 숫자와 규칙은 모두 예시예요. 실제 규칙으로 바꿔 주세요. */
+  /* 5. 이용 안내 */
   guide: {
     // 대출·반납 안내: ["이름", "내용"]
     loan: [
@@ -192,21 +194,21 @@ const LIBRARY_DATA = {
     ],
   },
 
-  /* 6. 서가와 배치도 (예시)
+  /* 6. 서가와 배치도. 내용 편집 화면에서는 바꾸지 않는 부분이에요.
         분류 번호가 from부터 to까지인 책이 그 서가에 있어요. 책 정보의 "위치"가 이걸 보고 정해져요.
         id는 주소에 쓰는 이름이라 영어와 숫자로만 적어요.
         map은 배치도에서의 자리예요. 가로 10칸, 세로 6줄짜리 모눈 위에
         col(왼쪽에서 몇째 칸), row(위에서 몇째 줄), wide(가로 몇 칸), tall(세로 몇 줄)로 적어요. */
   shelves: [
-    { id: "A1", from: 0,   to: 199, label: "총류, 철학",             map: { col: 1,  row: 2, wide: 1, tall: 3 } },
-    { id: "A2", from: 200, to: 399, label: "종교, 사회과학",          map: { col: 2,  row: 2, wide: 1, tall: 3 } },
-    { id: "B1", from: 400, to: 599, label: "자연과학, 기술과학",       map: { col: 3,  row: 2, wide: 1, tall: 3 } },
-    { id: "B2", from: 600, to: 799, label: "예술, 언어",             map: { col: 4,  row: 2, wide: 1, tall: 3 } },
-    { id: "C1", from: 800, to: 812, label: "문학: 한국 시",           map: { col: 6,  row: 2, wide: 1, tall: 3 } },
-    { id: "C2", from: 813, to: 813, label: "문학: 한국 소설",         map: { col: 7,  row: 2, wide: 1, tall: 3 } },
-    { id: "C3", from: 814, to: 839, label: "문학: 수필, 중국과 일본 문학", map: { col: 8,  row: 2, wide: 1, tall: 3 } },
-    { id: "C4", from: 840, to: 899, label: "문학: 영미와 유럽 문학",    map: { col: 9,  row: 2, wide: 1, tall: 3 } },
-    { id: "D1", from: 900, to: 999, label: "역사",                  map: { col: 10, row: 2, wide: 1, tall: 3 } },
+    { id: "A1", from: 0, to: 199, label: "총류, 철학", map: { col: 1, row: 2, wide: 1, tall: 3 } },
+    { id: "A2", from: 200, to: 399, label: "종교, 사회과학", map: { col: 2, row: 2, wide: 1, tall: 3 } },
+    { id: "B1", from: 400, to: 599, label: "자연과학, 기술과학", map: { col: 3, row: 2, wide: 1, tall: 3 } },
+    { id: "B2", from: 600, to: 799, label: "예술, 언어", map: { col: 4, row: 2, wide: 1, tall: 3 } },
+    { id: "C1", from: 800, to: 812, label: "문학: 한국 시", map: { col: 6, row: 2, wide: 1, tall: 3 } },
+    { id: "C2", from: 813, to: 813, label: "문학: 한국 소설", map: { col: 7, row: 2, wide: 1, tall: 3 } },
+    { id: "C3", from: 814, to: 839, label: "문학: 수필, 중국과 일본 문학", map: { col: 8, row: 2, wide: 1, tall: 3 } },
+    { id: "C4", from: 840, to: 899, label: "문학: 영미와 유럽 문학", map: { col: 9, row: 2, wide: 1, tall: 3 } },
+    { id: "D1", from: 900, to: 999, label: "역사", map: { col: 10, row: 2, wide: 1, tall: 3 } },
 
     // 새로 들어온 책(위 3번 목록)은 분류 번호와 상관없이 이 서가에 있다고 보여 줘요
     { id: "NEW", name: "새 책 서가", short: "새 책", newBooks: true, label: "새로 들어온 책", map: { col: 3, row: 6, wide: 2, tall: 1 } },
@@ -214,10 +216,10 @@ const LIBRARY_DATA = {
 
   // 배치도에 함께 그리는 곳 (서가가 아닌 곳)
   places: [
-    { label: "창가 자리",   map: { col: 1, row: 1, wide: 10, tall: 1 } },
-    { label: "입구",       map: { col: 1, row: 6, wide: 2,  tall: 1 } },
-    { label: "대출대",     map: { col: 5, row: 6, wide: 3,  tall: 1 } },
-    { label: "모둠 학습실", map: { col: 9, row: 6, wide: 2,  tall: 1 } },
+    { label: "창가 자리", map: { col: 1, row: 1, wide: 10, tall: 1 } },
+    { label: "입구", map: { col: 1, row: 6, wide: 2, tall: 1 } },
+    { label: "대출대", map: { col: 5, row: 6, wide: 3, tall: 1 } },
+    { label: "모둠 학습실", map: { col: 9, row: 6, wide: 2, tall: 1 } },
   ],
 
 };

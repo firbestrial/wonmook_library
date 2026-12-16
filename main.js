@@ -23,6 +23,14 @@
 
   const data = typeof LIBRARY_DATA === "object" && LIBRARY_DATA !== null ? LIBRARY_DATA : {};
 
+  // 목록에 잘못 끼어든 빈 칸(null 같은 것)은 빼고 써요. 한 칸 때문에 화면이 멈추지 않게요
+  ["monthlyPicks", "events", "newBooks", "notices", "shelves", "places"].forEach(function (name) {
+    if (!Array.isArray(data[name])) return;
+    data[name] = data[name].filter(function (item) {
+      return typeof item === "object" && item !== null;
+    });
+  });
+
   // 메인 화면에 보여 줄 개수
   const EVENT_COUNT = 3;
   const BOOK_COUNT = 6;
@@ -491,6 +499,7 @@
     data: data,
     WEEKDAYS: WEEKDAYS,
     COVER_COLORS: COVER_COLORS,
+    counts: { events: EVENT_COUNT, books: BOOK_COUNT, notices: NOTICE_COUNT },   // 메인 화면에 보여 주는 개수
     coverColor: coverColor,
     el: el,
     hideFromReader: hideFromReader,

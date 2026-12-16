@@ -1,0 +1,537 @@
+/* ============================================================
+   edit.css  내용 편집 화면(edit.html)에만 쓰는 모양
+
+   색, 글꼴, 카드, 버튼, 글칸은 style.css와 pages.css에 있어요.
+   이 파일은 그 둘 다음에 불러요.
+
+   차례
+    1. 칸과 목록
+    2. 글칸
+    3. 접었다 펼치는 항목 (행사, 공지, 이달의 책)
+    4. 줄마다 있는 버튼 (지우기, 위로, 아래로)
+    5. 파일 받기
+    6. 휴대폰 (768px 이하)
+   ============================================================ */
+
+
+/* 1. 칸과 목록 ----------------------------------------------- */
+.edit-section {
+  scroll-margin-top: 24px;
+}
+
+.edit-help {
+  margin: -8px 4px 0;
+  color: var(--muted-on-bg);
+}
+
+/* 추가 버튼이 있는 줄 */
+.edit-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 16px;
+}
+
+.edit-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* 항목 하나: 흰 카드 */
+.edit-item {
+  padding: 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.edit-tools + .edit-item {     /* 이용 안내의 글 두 칸 */
+  margin-top: 16px;
+}
+
+/* 글칸 옆에 버튼이 붙는 항목 (새로 들어온 책, 대출·반납 안내) */
+.edit-item--row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
+}
+
+.edit-item--numbered {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+
+/* 새로 들어온 책의 순서 번호 */
+.edit-number {
+  margin-top: 39px;            /* 이름표 높이만큼 내려서 글칸과 나란히 */
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.edit-empty {
+  padding: 4px;
+  color: var(--muted-on-bg);
+}
+
+/* 새로 들어온 책에서 메인 화면에 나오는 책과 나머지를 나누는 금 */
+.edit-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 2px 4px;
+  font-size: 0.875rem;
+  color: var(--muted-on-bg);
+}
+
+.edit-divider::before,
+.edit-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--field-line);
+  opacity: 0.5;
+}
+
+/* 지운 자리에 남는 줄: "지웠어요"와 되돌리기 */
+.edit-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 56px;
+  padding: 4px 24px;
+  border: 1px dashed var(--field-line);
+  border-radius: var(--radius-card);
+  color: var(--muted-on-bg);
+}
+
+/* 이 기기에서 고치던 내용이 남아 있을 때의 안내 */
+.edit-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 24px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-weight: 600;
+}
+
+.edit-draft p {
+  flex: 1 1 280px;
+}
+
+
+/* 2. 글칸 ---------------------------------------------------- */
+
+/* 글칸들을 12칸짜리 모눈에 놓아요. 따로 정하지 않은 글칸은 한 줄을 다 써요 */
+.edit-fields {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+
+.field {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* 행사: 날짜, 이름, 장소 */
+.edit-fields--event > .field:nth-child(1) { grid-column: span 3; }
+.edit-fields--event > .field:nth-child(2) { grid-column: span 5; }
+.edit-fields--event > .field:nth-child(3) { grid-column: span 4; }
+
+/* 공지: 날짜, 제목 */
+.edit-fields--notice > .field:nth-child(1) { grid-column: span 3; }
+.edit-fields--notice > .field:nth-child(2) { grid-column: span 9; }
+
+/* 이달의 책: 해, 달, 제목, 지은이 */
+.edit-fields--pick > .field:nth-child(1) { grid-column: span 2; }
+.edit-fields--pick > .field:nth-child(2) { grid-column: span 2; }
+.edit-fields--pick > .field:nth-child(3) { grid-column: span 5; }
+.edit-fields--pick > .field:nth-child(4) { grid-column: span 3; }
+
+/* 책 속 한 문장, 문장이 나온 곳 */
+.edit-fields--words > .field:nth-child(1) { grid-column: span 8; }
+.edit-fields--words > .field:nth-child(2) { grid-column: span 4; }
+
+/* 함께 읽으면 좋은 책: 제목, 지은이, 추천 이유 */
+.edit-fields--together > .field:nth-child(1) { grid-column: span 4; }
+.edit-fields--together > .field:nth-child(2) { grid-column: span 3; }
+.edit-fields--together > .field:nth-child(3) { grid-column: span 5; }
+
+/* 새로 들어온 책: 제목, 지은이, 표지 그림 경로 */
+.edit-fields--book > .field:nth-child(1) { grid-column: span 5; }
+.edit-fields--book > .field:nth-child(2) { grid-column: span 3; }
+.edit-fields--book > .field:nth-child(3) { grid-column: span 4; }
+
+/* 대출·반납 안내: 이름, 내용 */
+.edit-fields--loan > .field { grid-column: span 6; }
+
+.field-label {
+  display: block;
+  margin: 0 2px 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.field .text-input {
+  display: block;
+  color: var(--text);
+}
+
+.text-area {                   /* 여러 줄 글칸 */
+  padding: 11px 16px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+/* 글이 길어지면 글칸도 따라 늘어나요. 이 기능이 없는 브라우저에서는 정해 둔 줄 수만큼 보이고 안에서 넘겨 봐요 */
+@supports (field-sizing: content) {
+  .text-area:not([readonly]) {
+    field-sizing: content;
+    min-height: calc(1.6em * 3 + 24px);
+    max-height: 70vh;
+  }
+
+  .text-area[rows="2"]:not([readonly]) { min-height: calc(1.6em * 2 + 24px); }
+  .text-area[rows="4"]:not([readonly]) { min-height: calc(1.6em * 4 + 24px); }
+}
+
+.field-help,
+.field-hint {
+  margin: 6px 2px 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* 고칠 곳 안내와 그 글칸 */
+.field-error {
+  margin: 6px 2px 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--out);
+}
+
+.text-input[aria-invalid="true"] {
+  border-color: var(--out);
+  box-shadow: inset 0 0 0 1px var(--out);
+}
+
+/* 이달의 책 안의 묶음: 함께 읽으면 좋은 책 */
+.edit-group-title {
+  margin: 0 2px 10px;
+  font-weight: 700;
+}
+
+.edit-group > .edit-fields + .edit-fields {
+  margin-top: 12px;
+}
+
+
+/* 3. 접었다 펼치는 항목 -------------------------------------- */
+.edit-fold {
+  padding: 0;
+}
+
+.edit-fold-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 0 24px;
+  border-radius: var(--radius-card);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.edit-fold-head::-webkit-details-marker {
+  display: none;
+}
+
+.edit-fold-name {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+}
+
+.edit-chevron {                /* 펼치면 위를 보는 화살표 */
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 4px 0;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.edit-fold[open] .edit-chevron {
+  margin-bottom: -4px;
+  transform: rotate(-135deg);
+}
+
+.edit-fold-body {
+  padding: 4px 24px 12px;
+}
+
+.edit-fold-body > * + * {
+  margin-top: 20px;
+}
+
+.edit-fold-body > .edit-foot {
+  margin-top: 8px;
+}
+
+
+/* 4. 줄마다 있는 버튼 ---------------------------------------- */
+.edit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+
+.edit-item--row > .edit-foot {
+  margin-top: 29px;            /* 이름표 높이만큼 내려서 글칸과 나란히 */
+  min-height: 48px;
+}
+
+.edit-remove {
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+.edit-remove:hover {
+  color: var(--out);
+}
+
+.edit-moves {
+  display: flex;
+}
+
+.edit-move {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+}
+
+.edit-move:hover {
+  background: var(--hover-wash);
+  color: var(--text);
+}
+
+.edit-move:disabled {          /* 더 옮길 곳이 없을 때 */
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.edit-move-arrow {             /* 아래를 보는 화살표 */
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.edit-move-arrow--up {
+  margin-top: 5px;
+  transform: rotate(-135deg);
+}
+
+
+/* 5. 파일 받기 ----------------------------------------------- */
+.edit-save {
+  padding: 32px;
+}
+
+.edit-state {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+/* 고칠 곳 목록 */
+.edit-problems {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--out);
+  border-radius: 16px;
+}
+
+.edit-problems-title {
+  font-weight: 700;
+  color: var(--out);
+}
+
+.edit-problems-list {
+  display: grid;
+  margin-top: 4px;
+}
+
+.edit-problems-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.edit-result {
+  margin-top: 12px;
+  color: var(--text);
+}
+
+.edit-result:empty {
+  display: none;
+}
+
+/* 만든 파일의 글을 보는 곳 */
+.edit-output-box {
+  margin-top: 12px;
+}
+
+.edit-output-box summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.edit-output {
+  margin-top: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "D2Coding", monospace;
+  font-size: 0.875rem;
+  white-space: pre;
+  overflow: auto;
+}
+
+.edit-steps-title {
+  margin-top: 28px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.edit-steps {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 14px;
+  padding-left: 1.4em;
+}
+
+.edit-reset {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.edit-reset-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 8px;
+}
+
+.edit-reset-ask p {
+  flex: 1 1 100%;
+}
+
+
+/* 6. 휴대폰 (768px 이하) ------------------------------------- */
+@media (max-width: 768px) {
+  .edit-item {
+    padding: 16px;
+  }
+
+  /* 글칸은 한 줄에 하나씩. 짝을 이루는 짧은 글칸만 나란히 둬요 */
+  .edit-fields > .field:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+
+  .edit-fields--pick > .field:nth-child(1),
+  .edit-fields--pick > .field:nth-child(2) {
+    grid-column: span 6;
+  }
+
+  /* 버튼은 글칸 아래로 내려요 */
+  .edit-item--row {
+    display: block;
+  }
+
+  .edit-item--row > .edit-foot {
+    margin-top: 8px;
+    min-height: 44px;
+  }
+
+  /* 새로 들어온 책은 순서 번호를 버튼 줄의 왼쪽에 둬요 */
+  .edit-item--numbered {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  .edit-item--numbered > .edit-fields {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .edit-item--numbered > .edit-number {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: center;
+    margin: 8px 0 0 2px;
+  }
+
+  .edit-item--numbered > .edit-foot {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .edit-fold-head {
+    padding: 0 16px;
+  }
+
+  .edit-fold-body {
+    padding: 4px 16px 8px;
+  }
+
+  .edit-undo {
+    padding: 4px 16px;
+  }
+
+  .edit-save {
+    padding: 24px 20px;
+  }
+
+  .edit-actions .button {
+    flex: 1 1 100%;
+  }
+}
