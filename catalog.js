@@ -25,8 +25,30 @@
     return book.title;
   });
 
-  // 책과 대출 상태가 예시라는 것을 알리는 한 줄. 실제 자료가 연결되면 빈 글("")로 바꿔요
-  const SAMPLE_NOTE = "지금 보이는 책과 대출 상태는 예시 자료예요.";
+  // "2026-12-24"나 "2026.12.24", "2026/12/24"로 적은 날짜 읽기. 날짜가 아니면 null
+  function readDay(text) {
+    const parts = /^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?!\d)/.exec(String(text || "").trim());
+    if (!parts) return null;
+    const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    // 13월이나 32일처럼 없는 날짜는 버려요
+    if (date.getMonth() !== Number(parts[2]) - 1 || date.getDate() !== Number(parts[3])) return null;
+    return date;
+  }
+
+  // 책 목록 아래에 덧붙이는 한 줄. books.js의 LIBRARY_BOOKS_AS_OF에 목록을 만든 때가 적혀 있으면
+  // "대출 상태는 12월 16일 10:20 기준이에요.", 비어 있으면 예시 자료라는 안내가 돼요
+  const asOf = typeof LIBRARY_BOOKS_AS_OF === "string" ? LIBRARY_BOOKS_AS_OF.trim() : "";
+
+  function asOfText(text) {
+    // 날짜만, 또는 날짜 뒤에 시각(10:20)까지 적은 글인지 봐요
+    const parts = /^[\d\s\-./]+?(?:[ T]+(\d{1,2}):(\d{2})(?::\d{2})?)?$/.exec(text);
+    const day = parts ? readDay(text) : null;
+    if (!day) return text;                   // 다르게 적었으면 적은 그대로 보여 줘요
+    const year = day.getFullYear() === new Date().getFullYear() ? "" : day.getFullYear() + "년 ";
+    return year + L.spokenDate(day, false) + (parts[1] ? " " + parts[1].padStart(2, "0") + ":" + parts[2] : "");
+  }
+
+  const stateNote = asOf ? "대출 상태는 " + asOfText(asOf) + " 기준이에요." : "지금 보이는 책과 대출 상태는 예시 자료예요.";
 
 
   /* 1. 책 한 권 정리하기 --------------------------------------- */
@@ -82,12 +104,16 @@
     return from === to ? from : from + "~" + to;
   }
 
-  // 오늘부터 며칠 뒤의 날짜
-  function daysFromToday(days) {
-    const date = new Date();
-    date.setHours(0, 0, 0, 0);
-    date.setDate(date.getDate() + days);
-    return date;
+  // 대출 중인 책이 돌아오는 날. 숫자는 "오늘부터 며칠 뒤"(예시 자료), 글은 "2026-12-24" 같은 날짜예요.
+  // 날짜를 모르면 null이 돼요
+  function dueDate(value) {
+    if (typeof value === "number" && isFinite(value)) {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() + value);
+      return date;
+    }
+    return readDay(value);
   }
 
   // 검색할 때 비교하기 쉽게: 소문자로 바꾸고 띄어쓰기와 문장 부호를 빼요
@@ -154,7 +180,10 @@
 
   function prepare(book) {
     const copies = Math.max(1, Number(book.copies) || 1);
-    const out = [].concat(book.out || []).slice(0, copies).sort(function (a, b) {
+    // 돌아오는 날이 빠른 것부터. 날짜를 모르는 것은 맨 뒤로 보내요
+    const lent = Array.isArray(book.out) ? book.out : typeof book.out === "number" || book.out ? [book.out] : [];
+    const due = lent.slice(0, copies).map(dueDate).sort(function (a, b) {
+      if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
       return a - b;
     });
     const shelf = shelfFor(book);
@@ -171,8 +200,8 @@
       shelf: shelf,
       shelfName: shelfName(shelf),
       copies: copies,                        // 도서관에 있는 권수
-      available: copies - out.length,        // 지금 빌릴 수 있는 권수
-      due: out.map(daysFromToday),           // 대출 중인 책이 돌아오는 날 (빠른 날부터)
+      available: copies - due.length,        // 지금 빌릴 수 있는 권수
+      due: due,                              // 대출 중인 책이 돌아오는 날 (빠른 날부터, 모르면 null)
       // 아래는 검색할 때 쓰는 글
       plainTitle: plain(book.title),
       plainAuthor: plain(book.author),
@@ -501,11 +530,22 @@
     return L.el("span", "status " + (free ? "status--ok" : "status--out"), free ? "대출 가능" : "대출 중");
   }
 
-  // 배지 옆에 덧붙이는 글: "3권 중 1권 남음" 또는 "12월 24일 반납 예정". 모두 남아 있으면 덧붙이지 않아요
+  // 배지 옆에 덧붙이는 글: "3권 중 1권 남음", "2권 모두 남음", "12월 24일 반납 예정".
+  // 한 권뿐인 책이 남아 있으면 덧붙이지 않아요
   function statusDetail(book) {
-    if (book.available === 0) return book.due.length > 0 ? L.spokenDate(book.due[0], false) + " 반납 예정" : "";
+    if (book.available === 0) return book.due[0] ? L.spokenDate(book.due[0], false) + " 반납 예정" : "";
     if (book.available < book.copies) return book.copies + "권 중 " + book.available + "권 남음";
-    return "";
+    return book.copies > 1 ? book.copies + "권 모두 남음" : "";
+  }
+
+  // 권마다의 상태: [{ name: "1번 책", free: true, due: null }, ...]. 빌릴 수 있는 책부터 적어요
+  function copyStates(book) {
+    const list = [];
+    for (let number = 1; number <= book.copies; number += 1) {
+      const free = number <= book.available;
+      list.push({ name: number + "번 책", free: free, due: free ? null : book.due[number - 1 - book.available] || null });
+    }
+    return list;
   }
 
   // 청구기호 라벨. 옆에 "청구기호"라는 이름이 따로 없는 곳에서는 withName을 true로 줘서
@@ -532,7 +572,8 @@
     shelfRange: shelfRange,
     statusBadge: statusBadge,
     statusDetail: statusDetail,
+    copyStates: copyStates,
     callNumberLabel: callNumberLabel,
-    SAMPLE_NOTE: SAMPLE_NOTE,
+    stateNote: stateNote,
   };
 })();

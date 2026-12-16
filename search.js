@@ -86,7 +86,7 @@
       return "search.html?" + parts.join("&");
     }
 
-    if (note) note.textContent = C.SAMPLE_NOTE;
+    if (note) note.textContent = C.stateNote;
 
     // 찾는 곳을 고르는 칸: "전체에서", "제목에서" ...
     C.scopes.forEach(function (scope) {
@@ -404,7 +404,8 @@
 
 
   /* 2. 책 정보 -------------------------------------------------
-     책 한 권의 정보와 대출 상태, 서가 위치로 가는 버튼. */
+     책 한 권의 정보와 대출 상태, 서가 위치로 가는 버튼.
+     그 아래에는 비슷한 주제의 책을 보여 줘요. */
 
   function addInfo(rows, name, content) {
     if (content === "" || content === null || content === undefined) return;
@@ -413,16 +414,61 @@
     rows.append(el("dt", null, name), value);
   }
 
-  // 권마다 상태를 적은 목록 (두 권 넘게 있을 때만)
-  function makeCopyList(book) {
-    const list = el("ul", "copy-list");
-    list.setAttribute("role", "list");
-    for (let number = 1; number <= book.copies; number += 1) {
-      const due = book.due[number - 1 - book.available];
-      const state = number <= book.available ? "대출 가능" : L.spokenDate(due, false) + " 반납 예정";
-      list.append(el("li", null, number + "번 책: " + state));
-    }
-    return list;
+  // 반납 예정일: "12월 21일 (월)"
+  function dueText(date) {
+    return L.spokenDate(date, false) + " (" + L.WEEKDAYS[date.getDay()] + ")";
+  }
+
+  // 권마다 상태를 적은 표 (여러 권 가운데 대출 중인 책이 있을 때만)
+  function makeCopyTable(book) {
+    const table = el("table", "copy-table");
+    table.append(el("caption", "visually-hidden", "권마다의 대출 상태"));
+
+    const head = el("tr");
+    ["책", "상태", "반납 예정일"].forEach(function (name) {
+      const cell = el("th", null, name);
+      cell.scope = "col";
+      head.append(cell);
+    });
+    const top = el("thead");
+    top.append(head);
+
+    const body = el("tbody");
+    C.copyStates(book).forEach(function (copy) {
+      const row = el("tr");
+      const name = el("th", null, copy.name);
+      name.scope = "row";
+      const state = el("td", copy.free ? "copy-free" : "copy-out", copy.free ? "대출 가능" : "대출 중");
+      const due = el("td", null, copy.due ? dueText(copy.due) : "");
+      row.append(name, state, due);
+      body.append(row);
+    });
+
+    table.append(top, body);
+    return table;
+  }
+
+  // 비슷한 주제의 책: 분류 번호가 가까운 책을 표지와 함께 여섯 권까지.
+  // 메인 화면의 새로 들어온 책과 같은 모양이에요 (휴대폰에서는 옆으로 넘겨요)
+  function renderSameSubject(book) {
+    const section = document.getElementById("same-subject");
+    const list = document.getElementById("same-list");
+    if (!section || !list) return;
+
+    const others = C.sameSubject(book, 6);
+    others.forEach(function (other) {
+      const item = el("li", "book reveal-item");
+      const link = el("a", "book-link");
+      link.href = L.bookLink(other.title);
+      const title = el("p", "book-title", other.title);
+      // 지은이는 눈에 보이지 않지만 화면 낭독기는 읽어 줘요
+      title.append(el("span", "visually-hidden", ", " + other.author));
+      link.append(L.makeCover(other), title);
+      item.append(link);
+      list.append(item);
+    });
+    section.hidden = others.length === 0;
+    L.refreshScrollers();
   }
 
   function renderBookPage() {
@@ -450,10 +496,12 @@
 
     const text = el("div");
     text.append(el("h1", null, book.title), el("p", "book-detail-author", book.author));
+    if (book.summary) text.append(el("p", "book-summary", book.summary));
 
     const rows = el("dl", "info-rows");
     addInfo(rows, "출판사", book.publisher);
     addInfo(rows, "펴낸 해", book.year ? book.year + "년" : "");
+    addInfo(rows, "ISBN", book.isbn);
     addInfo(rows, "청구기호", C.callNumberLabel(book, false));
     if (book.shelf) {
       addInfo(rows, "위치", book.shelfName + (book.shelf.label ? " (" + book.shelf.label + ")" : ""));
@@ -465,8 +513,15 @@
     const detail = C.statusDetail(book);
     if (detail) line.append(el("span", null, detail));
     state.append(line);
-    if (book.copies > 1) state.append(makeCopyList(book));
     addInfo(rows, "대출 상태", state);
+    // 여러 권 가운데 대출 중인 책이 있으면 권마다의 상태를 표로 보여 줘요.
+    // 휴대폰에서는 표가 들어갈 자리가 좁아서, 이 줄만 이름과 내용을 위아래로 쌓아요 (pages.css의 .info-wide)
+    if (book.copies > 1 && book.available < book.copies) {
+      state.append(makeCopyTable(book));
+      const cell = state.parentNode;                           // 내용 칸(dd)과 그 앞의 이름 칸(dt)
+      cell.classList.add("info-wide");
+      cell.previousElementSibling.classList.add("info-wide");
+    }
     text.append(rows);
 
     // 이 페이지에서 할 일은 하나: 서가 위치 보기
@@ -476,11 +531,13 @@
       where.href = C.shelfLink(book.shelf);
       actions.append(where);
     }
-    if (C.SAMPLE_NOTE) actions.append(el("p", "small-note", C.SAMPLE_NOTE));
+    if (C.stateNote) actions.append(el("p", "small-note", C.stateNote));
     text.append(actions);
 
     card.append(coverBox, text);
     box.append(card);
+
+    renderSameSubject(book);
   }
 
 

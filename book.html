@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>책 정보 | 원묵 도서관</title>
-  <meta name="description" content="책의 청구기호와 서가 위치, 대출 상태를 볼 수 있어요.">
+  <meta name="description" content="책 소개와 청구기호, 서가 위치, 대출 상태를 볼 수 있어요.">
   <meta name="theme-color" content="#F3F4F6">
   <meta name="color-scheme" content="light dark">
 
@@ -62,6 +62,17 @@
     <!-- 책 한 권의 정보: 주소가 book.html?t=책 제목 이면 search.js가 그 책을 찾아 그려요 -->
     <section class="section container page-first" aria-label="책 정보">
       <div id="book-detail"></div>
+    </section>
+
+    <!-- 비슷한 주제의 책: 분류 번호가 가까운 책을 여섯 권까지. 책을 찾았을 때만 보여요.
+         메인 화면의 새로 들어온 책과 같은 모양이라, 휴대폰에서는 옆으로 넘겨 봐요 -->
+    <section class="section container" id="same-subject" aria-labelledby="same-title" hidden>
+      <div class="section-head">
+        <h2 id="same-title">비슷한 주제의 책</h2>
+      </div>
+      <div class="book-scroller" data-name="비슷한 주제의 책 목록">
+        <ul class="book-list" id="same-list" role="list"></ul>
+      </div>
     </section>
   </main>
 
