@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>이달의 책 | 원묵 도서관</title>
+  <meta name="description" content="원묵 도서관이 이번 달에 고른 책이에요. 책 속 한 문장과 책 정보, 함께 읽으면 좋은 책을 볼 수 있어요.">
+  <meta name="theme-color" content="#F3F4F6">
+  <meta name="color-scheme" content="light dark">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
+
+  <!-- 글꼴: 화면 전체는 Pretendard, 책 속 한 문장만 Noto Serif KR -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="picks.css">
+
+  <!-- 저장해 둔 화면 설정(어두운 화면, 글자 크기, 움직임 줄이기)을 화면이 그려지기 전에 적용해요 -->
+  <script src="prefs.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <!-- 상단 바: 모든 페이지가 똑같아요. 메뉴를 고치면 모든 html 파일에서 같이 고쳐야 해요 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">원묵 도서관</a>
+
+      <!-- 휴대폰에서만 보이는 메뉴 버튼. 버튼 바로 다음에 메뉴가 와야 키보드로 이어서 갈 수 있어요 -->
+      <button class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기">
+        <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="주 메뉴">
+        <ul role="list">
+          <li><a href="search.html">자료 검색</a></li>
+          <li><a href="picks.html" aria-current="page">이달의 책</a></li>
+          <li><a href="events.html">행사</a></li>
+          <li><a href="guide.html">이용 안내</a></li>
+          <li><a href="notices.html">공지</a></li>
+        </ul>
+      </nav>
+
+      <a class="icon-button settings-link" href="settings.html" aria-label="설정">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M3 6h7M16 6h1M3 14h1M10 14h7"/>
+          <circle cx="13" cy="6" r="2.4"/>
+          <circle cx="7" cy="14" r="2.4"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" data-page="picks">
+
+    <!-- 1. 제목과 달 버튼: 지난달 책도 여기서 골라요 -->
+    <section class="page-head container" aria-labelledby="pick-heading">
+      <h1 id="pick-heading">이달의 책</h1>
+      <div class="choice-row" id="month-buttons" role="group" aria-label="달 고르기"></div>
+    </section>
+
+    <noscript>
+      <p class="container noscript">자바스크립트가 꺼져 있어서 내용을 보여 드리지 못했어요.</p>
+    </noscript>
+
+    <!-- 2. 책장에서 책을 꺼내는 장면: 책장, 책, 글 세 장(이런 책이에요, 책 속 한 문장, 사서 선생님 추천).
+         picks.js가 data.js의 monthlyPicks를 가져와 그려요.
+         넓은 화면에서는 스크롤에 맞춰 움직이고, 휴대폰이나 움직임 줄이기에서는 멈춘 화면으로 보여요 -->
+    <section class="section scene" id="scene" aria-label="책 소개">
+      <div class="scene-stage" id="scene-stage">
+        <div class="shelf" id="shelf" aria-hidden="true"></div>
+        <div class="scene-book" id="scene-book" aria-hidden="true"></div>
+        <p class="scene-hint" id="scene-hint" aria-hidden="true">아래로 내리면 책장에서 책을 꺼내요</p>
+        <div class="scene-texts" id="scene-texts"></div>
+        <div class="scene-progress" id="scene-progress" aria-hidden="true"></div>
+        <a class="scene-skip" href="#info">책 정보로 건너뛰기 <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <!-- 3. 책 정보: 지은이, 출판사, 청구기호, 위치, 대출 상태, 서가 위치 보기 버튼 -->
+    <section class="section container" id="info" aria-labelledby="info-title">
+      <div class="section-head reveal-item">
+        <h2 id="info-title">책 정보</h2>
+      </div>
+      <div class="card pick-info reveal-item" id="pick-info"></div>
+    </section>
+
+    <!-- 4. 함께 읽으면 좋은 책: 세 권, 제목과 추천 이유 -->
+    <section class="section container" aria-labelledby="together-title">
+      <div class="section-head reveal-item">
+        <h2 id="together-title">함께 읽으면 좋은 책</h2>
+      </div>
+      <ul class="together" id="together" role="list"></ul>
+    </section>
+
+    <!-- 5. 한 줄 감상: 이름 없이 남기는 글칸 하나와 남기기 버튼 -->
+    <section class="section container" aria-labelledby="comments-title">
+      <div class="section-head reveal-item">
+        <h2 id="comments-title">한 줄 감상</h2>
+      </div>
+      <div class="card comments reveal-item">
+        <form class="comment-form" id="comment-form">
+          <label class="visually-hidden" for="comment-input">한 줄 감상</label>
+          <input class="text-input" id="comment-input" type="text" maxlength="60" placeholder="한 줄 남겨 보세요" autocomplete="off" aria-describedby="comment-help">
+          <button class="button" type="submit">남기기</button>
+        </form>
+        <p class="small-note comment-help" id="comment-help" role="status"></p>
+        <ul class="comment-list" id="comment-list" role="list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- 바닥글: 모든 페이지가 똑같아요. 운영 시간은 사이트에서 여기에만 적어요 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-name">원묵 도서관</p>
+      <dl class="footer-info">
+        <div><dt>위치</dt><dd>본관 3층</dd></div>
+        <div><dt>운영 시간</dt><dd>평일 08:30~16:30</dd></div>
+        <div><dt>문의</dt><dd>내선 123</dd></div>
+      </dl>
+    </div>
+  </footer>
+
+  <!-- data.js와 books.js(내용), main.js와 catalog.js(함께 쓰는 도구), picks.js(이 페이지 그리기) 순서로 불러와요 -->
+  <script src="data.js"></script>
+  <script src="books.js"></script>
+  <script src="main.js"></script>
+  <script src="catalog.js"></script>
+  <script src="picks.js"></script>
+</body>
+</html>

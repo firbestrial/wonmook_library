@@ -3,12 +3,17 @@
 
    내용을 바꿀 때는 이 파일이 아니라 data.js를 고치면 돼요.
 
+   메인 화면을 그리는 일(2~5번)과, 모든 페이지가 함께 쓰는 일
+   (표지, 메뉴, 검색창, 나타나기)이 이 파일에 있어요.
+   다른 페이지의 스크립트는 맨 아래 10번에서 내보낸 도구를 가져다 써요.
+
    차례
-    0. 준비 (개수, 표지 색, 도우미)     5. 공지
-    1. 책 표지                        6. 휴대폰 메뉴
-    2. 이달의 책                      7. 검색창
-    3. 다가오는 행사                   8. 새 책 줄을 키보드로 넘기기
-    4. 새로 들어온 책                  9. 화면에 들어올 때 나타나기
+    0. 준비 (개수, 표지 색, 도우미)     6. 휴대폰 메뉴
+    1. 책 표지                        7. 검색창
+    2. 이달의 책                      8. 새 책 줄을 키보드로 넘기기
+    3. 다가오는 행사                   9. 화면에 들어올 때 나타나기
+    4. 새로 들어온 책                 10. 다른 파일과 함께 쓰는 도구
+    5. 공지
    ============================================================ */
 
 (function () {
@@ -25,7 +30,7 @@
 
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-  // 임시 표지 색. 책 순서대로 돌려 가며 써요.
+  // 임시 표지 색 8가지. 제목을 보고 그중 하나로 정해요 (아래 coverColor).
   // from, to: 그라데이션 두 색 / ink: 글자색 / dot: 동그라미 색
   const COVER_COLORS = [
     { from: "#B5493A", to: "#7F2A1F", ink: "#FFFFFF", dot: "#F6E2B8" }, // 벽돌색
@@ -37,7 +42,16 @@
     { from: "#2D6F78", to: "#17424A", ink: "#FFFFFF", dot: "#DDF1F2" }, // 청록
     { from: "#8A3F56", to: "#592336", ink: "#FFFFFF", dot: "#F8E1E8" }, // 자주
   ];
-  const PICK_COLOR = 2; // 이달의 책 임시 표지는 남색
+
+  // 제목 → 표지 색 번호(0~7). 같은 책은 어느 페이지에서나 같은 색이 나와요
+  function coverColor(title) {
+    let mixed = 254;
+    const text = String(title || "");
+    for (let i = 0; i < text.length; i += 1) {
+      mixed = Math.imul(mixed ^ text.charCodeAt(i), 2654435761) >>> 0;
+    }
+    return (mixed >>> 13) % COVER_COLORS.length;
+  }
 
   // 요소 하나를 만드는 도우미: el("p", "event-place", "시청각실")
   function el(tag, className, text) {
@@ -90,12 +104,52 @@
     return hideFromReader(el("span", "arrow", "›"));
   }
 
+  // 목록의 각 항목에 주소로 쓸 이름표를 붙여요: "event-2026-12-18"
+  // 같은 날짜가 또 있으면 "event-2026-12-18-2"처럼 번호를 붙여요
+  function makeIds(items, prefix) {
+    const seen = {};
+    return (items || []).map(function (item) {
+      const base = prefix + "-" + String((item && item.date) || "x");
+      seen[base] = (seen[base] || 0) + 1;
+      return seen[base] === 1 ? base : base + "-" + seen[base];
+    });
+  }
+
+  // 책 정보 페이지 주소
+  function bookLink(title) {
+    return "book.html?t=" + encodeURIComponent(title);
+  }
+
+  // 이달의 책 목록을 최근 달부터 차례로
+  function sortedPicks() {
+    return [].concat(data.monthlyPicks || [])
+      .filter(function (pick) {
+        return pick && pick.title && Number(pick.year) > 0 && Number(pick.month) >= 1 && Number(pick.month) <= 12;
+      })
+      .sort(function (a, b) {
+        return b.year * 12 + b.month - (a.year * 12 + a.month);
+      });
+  }
+
+  // 지금 보여 줄 이달의 책: 이번 달 것, 없으면 그 전 달 것
+  function currentPick() {
+    if (data.monthlyPick) return data.monthlyPick;      // 한 권만 적는 예전 방식도 읽어요
+    const picks = sortedPicks();
+    const now = new Date();
+    const thisMonth = now.getFullYear() * 12 + now.getMonth() + 1;
+    for (let i = 0; i < picks.length; i += 1) {
+      if (picks[i].year * 12 + picks[i].month <= thisMonth) return picks[i];
+    }
+    return picks.length > 0 ? picks[picks.length - 1] : null;
+  }
+
 
   /* 1. 책 표지 -------------------------------------------------
      cover에 그림 경로가 있으면 그 그림을, 없으면 임시 표지를 보여 줘요. */
 
-  function makeCover(book, colorIndex) {
+  function makeCover(book) {
     const cover = el("div", "cover");
+    const colorIndex = coverColor(book.title);
 
     if (book.cover) {
       const image = document.createElement("img");
@@ -118,7 +172,7 @@
   }
 
   function paintPlaceholder(cover, book, colorIndex) {
-    const color = COVER_COLORS[colorIndex % COVER_COLORS.length];
+    const color = COVER_COLORS[colorIndex];
     cover.classList.remove("cover--image");
     cover.style.setProperty("--cover-from", color.from);
     cover.style.setProperty("--cover-to", color.to);
@@ -175,7 +229,7 @@
     text.append(more);
 
     const coverBox = el("div", "pick-cover");
-    coverBox.append(makeCover(pick, PICK_COLOR));
+    coverBox.append(makeCover(pick));
 
     card.append(text, coverBox);
     box.append(card);
@@ -192,9 +246,10 @@
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    const ids = makeIds(events, "event");
     const upcoming = (events || [])
-      .map(function (event) {
-        return { info: event, date: toDate(event.date) };
+      .map(function (event, index) {
+        return { info: event, date: toDate(event.date), id: ids[index] };
       })
       .filter(function (item) {
         return item.date && item.date >= today;
@@ -211,9 +266,14 @@
 
     upcoming.forEach(function (item) {
       const card = el("li", "card event-card reveal-item");
+      // 제목 링크 하나가 카드 전체를 덮어요 (style.css의 .card-link::after)
+      const title = el("h3", "event-title");
+      const link = el("a", "card-link", item.info.title);
+      link.href = "events.html#" + item.id;
+      title.append(link);
       card.append(
         makeTime(item.date, item.info.date, "event-date", true),
-        el("h3", "event-title", item.info.title),
+        title,
         el("p", "event-place", item.info.place)
       );
       list.append(card);
@@ -235,12 +295,15 @@
       return;
     }
 
-    shown.forEach(function (book, index) {
+    shown.forEach(function (book) {
       const item = el("li", "book reveal-item");
+      const link = el("a", "book-link");
+      link.href = bookLink(book.title);
       const title = el("p", "book-title", book.title);
       // 저자는 눈에 보이지 않지만 화면 낭독기는 읽어 줘요
       title.append(el("span", "visually-hidden", ", " + book.author));
-      item.append(makeCover(book, index), title);
+      link.append(makeCover(book), title);
+      item.append(link);
       list.append(item);
     });
   }
@@ -253,9 +316,10 @@
     const list = document.getElementById("notice-list");
     if (!list) return;
 
+    const ids = makeIds(notices, "notice");
     const latest = (notices || [])
-      .map(function (notice) {
-        return { info: notice, date: toDate(notice.date) };
+      .map(function (notice, index) {
+        return { info: notice, date: toDate(notice.date), id: ids[index] };
       })
       .filter(function (item) {
         return item.date;
@@ -272,10 +336,9 @@
 
     latest.forEach(function (item) {
       const row = el("li", "notice");
-      row.append(
-        el("span", "notice-title", item.info.title),
-        makeTime(item.date, item.info.date, "notice-date", false)
-      );
+      const link = el("a", "notice-title row-link", item.info.title);
+      link.href = "notices.html#" + item.id;
+      row.append(link, makeTime(item.date, item.info.date, "notice-date", false));
       list.append(row);
     });
   }
@@ -386,39 +449,68 @@
 
 
   /* 9. 화면에 들어올 때 나타나기 --------------------------------
-     섹션이 화면에 들어오면 is-seen을 붙여요. 실제 움직임은 style.css의 11번에 있어요. */
+     섹션이 화면에 들어오면 is-seen을 붙여요. 실제 움직임은 style.css의 11번에 있어요.
+     다른 페이지의 스크립트가 내용을 그린 뒤에 Library.refreshReveal()로 한 번 더 불러도 돼요. */
+
+  let revealObserver = null;
 
   function setUpReveal() {
     if (!("IntersectionObserver" in window)) return;
 
-    const observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-seen");
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.1 }
-    );
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-seen");
+            revealObserver.unobserve(entry.target);
+          });
+        },
+        // 섹션이 아무리 길어도, 윗부분이 화면 아래쪽 8%를 넘어 들어오면 나타나요
+        { threshold: 0, rootMargin: "0px 0px -8% 0px" }
+      );
+      document.documentElement.classList.add("reveal-on");
+    }
 
     document.querySelectorAll("main > section").forEach(function (section) {
       const pieces = section.querySelectorAll(".reveal-item");
       if (pieces.length === 0) return;
-      // 조각마다 순서 번호(--i)를 줘서 차례로 나타나게 해요
+      // 조각마다 순서 번호(--i)를 줘서 차례로 나타나게 해요. 조각이 많아도 너무 늦어지지 않게 10에서 멈춰요
       pieces.forEach(function (piece, index) {
-        piece.style.setProperty("--i", index);
+        piece.style.setProperty("--i", Math.min(index, 10));
       });
-      observer.observe(section);
+      if (!section.classList.contains("is-seen")) revealObserver.observe(section);
     });
-
-    document.documentElement.classList.add("reveal-on");
   }
+
+
+  /* 10. 다른 파일과 함께 쓰는 도구 ------------------------------
+     pages.js, picks.js 같은 다른 페이지의 스크립트가 Library.el(...)처럼 가져다 써요. */
+
+  window.Library = {
+    data: data,
+    WEEKDAYS: WEEKDAYS,
+    COVER_COLORS: COVER_COLORS,
+    coverColor: coverColor,
+    el: el,
+    hideFromReader: hideFromReader,
+    toDate: toDate,
+    shortDate: shortDate,
+    spokenDate: spokenDate,
+    makeTime: makeTime,
+    makeArrow: makeArrow,
+    makeIds: makeIds,
+    makeCover: makeCover,
+    bookLink: bookLink,
+    sortedPicks: sortedPicks,
+    currentPick: currentPick,
+    refreshReveal: setUpReveal,
+  };
 
 
   /* 실행 ------------------------------------------------------- */
 
-  renderPick(data.monthlyPick);
+  renderPick(currentPick());
   renderEvents(data.events);
   renderBooks(data.newBooks);
   renderNotices(data.notices);

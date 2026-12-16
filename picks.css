@@ -1,0 +1,687 @@
+/* ============================================================
+   picks.css  이달의 책 페이지의 모양
+
+   책장에서 책을 꺼내는 장면과, 그 아래의 책 정보, 함께 읽으면 좋은 책, 한 줄 감상.
+   style.css, pages.css 다음에 불러요.
+
+   장면에는 두 가지 모양이 있어요.
+    - 멈춘 장면: 휴대폰이거나 움직임 줄이기가 켜져 있을 때. 같은 내용을 위에서 아래로 쌓아 보여 줘요.
+    - 스크롤 장면: 화면이 넓고 움직임을 줄이지 않았을 때. picks.js가 .scene에 is-scrub을 붙이면
+      장면이 화면에 붙고, 스크롤에 맞춰 책이 책장에서 나와요.
+
+   차례
+    1. 장면의 색         5. 스크롤 장면
+    2. 책장             6. 책 정보
+    3. 책과 글           7. 함께 읽으면 좋은 책
+    4. 멈춘 장면         8. 한 줄 감상
+                       9. 휴대폰 (768px 이하)
+   ============================================================ */
+
+
+/* 1. 장면의 색 -----------------------------------------------
+   책장은 조용한 회색과 베이지로만 칠해요. 색이 있는 책은 이달의 책 한 권뿐이에요. */
+.scene {
+  --wall: #E6E9EF;             /* 책장 뒤 벽 */
+  --board: #C9CFD9;            /* 선반 */
+  --spine-1: #C9D1DE;
+  --spine-2: #AEBACD;
+  --spine-3: #DCE0E7;
+  --spine-4: #E9DDCB;
+  --spine-5: #D8C6AD;
+  --spine-6: #B8C6C9;
+  --spine-7: #EFE8D8;
+  --spine-8: #9FAEC6;
+  --spine-mark: rgba(255, 255, 255, 0.5);   /* 책등의 라벨과 줄 */
+  --dash: #FFFFFF;                          /* 글이 몇 장째인지 보여 주는 줄표 */
+  --gap-top: rgba(17, 24, 39, 0.1);         /* 책이 빠진 자리의 그늘: 위쪽 */
+  --gap-bottom: rgba(17, 24, 39, 0.3);      /* 아래쪽 */
+  --book-shadow: rgba(17, 24, 39, 0.26);
+
+  /* 이달의 책 크기. 멈춘 장면의 표지 크기예요. 스크롤 장면에서는 picks.js가 화면에 맞춰 다시 정해요 */
+  --book-w: 160px;
+  --book-h: 240px;
+  --book-d: 34px;
+}
+
+html[data-theme="dark"] .scene {
+  --wall: #171B22;
+  --board: #0D1014;
+  --spine-1: #2A313D;
+  --spine-2: #343D4D;
+  --spine-3: #232932;
+  --spine-4: #3A342C;
+  --spine-5: #463D31;
+  --spine-6: #2B3638;
+  --spine-7: #3B382F;
+  --spine-8: #3C485C;
+  --spine-mark: rgba(255, 255, 255, 0.12);
+  --dash: #424B5A;
+  --gap-top: rgba(0, 0, 0, 0.3);
+  --gap-bottom: rgba(0, 0, 0, 0.6);
+  --book-shadow: rgba(0, 0, 0, 0.5);
+}
+
+
+/* 2. 책장 ----------------------------------------------------
+   picks.js가 책등을 하나하나 만들어 넣어요. 그림 파일은 없어요. */
+.shelf {
+  position: relative;
+  overflow: hidden;
+  background: var(--wall);
+}
+
+.shelf-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.shelf-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-height: 0;
+  padding: 0 0 12px;           /* 아래 12px는 선반 */
+}
+
+.shelf-row::after {            /* 선반 */
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 12px;
+  background: var(--board);
+}
+
+.spine {                       /* 책등 하나. --w는 두께, --h는 키(%), --c는 색 */
+  position: relative;
+  flex: var(--w, 3) 1 0;
+  height: calc(var(--h, 80) * 1%);
+  min-width: 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--c, var(--spine-1));
+}
+
+.spine--label::before {        /* 책등에 붙은 라벨 */
+  content: "";
+  position: absolute;
+  top: 12%;
+  right: 20%;
+  left: 20%;
+  height: 10%;
+  border-radius: 2px;
+  background: var(--spine-mark);
+}
+
+.spine--lines::before {        /* 책등의 가는 줄 두 개 */
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 14%;
+  left: 0;
+  height: 7%;
+  border-top: 2px solid var(--spine-mark);
+  border-bottom: 2px solid var(--spine-mark);
+}
+
+.slot {                        /* 이달의 책이 꽂혀 있던 빈자리: 안쪽에 그늘이 져요 */
+  position: relative;
+  flex: 0 0 var(--slot-w, 28px);
+  height: 100%;
+  background: linear-gradient(to bottom, var(--gap-top), var(--gap-bottom));
+}
+
+.slot b {                      /* 꽂혀 있을 때 책등이 차지하는 자리 (눈에는 안 보여요. picks.js가 크기를 재요) */
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 84%;
+}
+
+.shelf-layer--soft {           /* 같은 책장을 미리 흐리게 해 둔 사본. 스크롤 장면에서 서서히 나타나요 */
+  inset: -14px;
+  filter: blur(7px);
+  opacity: 0;
+}
+
+.shelf-veil {                  /* 책장을 한 겹 덮어서 뒤로 물러나 보이게 해요 */
+  position: absolute;
+  inset: 0;
+  background: var(--wall);
+  opacity: 0;
+}
+
+
+/* 3. 책과 글 ------------------------------------------------- */
+
+/* 이달의 책. 멈춘 장면에서는 납작한 표지, 스크롤 장면에서는 입체 책(5번)이에요 */
+.scene-book {
+  width: var(--book-w);
+  height: var(--book-h);
+}
+
+.book-front {
+  width: 100%;
+  height: 100%;
+}
+
+.book-front .cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.book-spine,
+.scene-book-shadow {
+  display: none;               /* 스크롤 장면에서만 보여요 */
+}
+
+.scene-title {
+  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.125rem);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.scene-author {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+  color: var(--muted-on-bg);
+}
+
+.scene-text {                  /* 글 한 장 */
+  padding: 28px 32px 30px;
+}
+
+.scene-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--accent);
+}
+
+.scene-body {
+  margin-top: 10px;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+.scene-quote {                 /* 책 속 한 문장만 명조체 */
+  margin-top: 12px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+.quote-line {
+  display: block;
+}
+
+.scene-from {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.scene-hint,
+.scene-progress,
+.scene-skip {
+  display: none;               /* 스크롤 장면에서만 보여요 */
+}
+
+
+/* 4. 멈춘 장면 -----------------------------------------------
+   책장 띠 앞에 표지를 세우고, 글 세 장을 나란히 놓아요. */
+.scene {
+  --band: 240px;               /* 책장 띠의 높이 */
+}
+
+.scene-stage {
+  position: relative;
+  width: min(100% - 2 * var(--gutter), var(--content-max));
+  margin-inline: auto;
+}
+
+.scene .shelf {
+  height: var(--band);
+  border-radius: var(--radius-card);
+}
+
+.scene:not(.is-scrub) .shelf-layer {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.scene:not(.is-scrub) .shelf-row:nth-child(n + 3),
+.scene:not(.is-scrub) .shelf-layer--soft,
+.scene:not(.is-scrub) .shelf-veil {
+  display: none;
+}
+
+.scene:not(.is-scrub) .scene-book {
+  position: absolute;
+  top: calc(var(--band) - var(--book-h) * 0.55);
+  left: 32px;
+  border-radius: 4px 10px 10px 4px;
+  box-shadow: 0 14px 28px var(--book-shadow);
+}
+
+.scene:not(.is-scrub) .scene-texts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.scene:not(.is-scrub) .scene-text--title {   /* 표지 오른쪽에 제목과 지은이 */
+  grid-column: 1 / -1;
+  min-height: calc(var(--book-h) * 0.45 + 32px);
+  padding: 20px 0 12px calc(32px + var(--book-w) + 28px);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+
+/* 5. 스크롤 장면 ---------------------------------------------
+   .scene이 스크롤 길이만큼 길어지고, 그 안의 무대(.scene-stage)가 화면에 붙어 있어요.
+   책과 글의 위치는 picks.js가 스크롤에 맞춰 바꿔요. */
+.scene.is-scrub {
+  --stage-h: min(100vh - 32px, 820px);
+  height: calc(var(--stage-h) + var(--travel, 460vh));
+}
+
+.scene.is-scrub .scene-stage {
+  position: sticky;
+  top: calc((100vh - var(--stage-h)) / 2);
+  height: var(--stage-h);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  isolation: isolate;
+}
+
+.scene.is-scrub .shelf {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+}
+
+.scene.is-scrub .shelf-layer,
+.scene.is-scrub .shelf-veil,
+.scene.is-scrub .scene-text,
+.scene.is-scrub .quote-line,
+.scene.is-scrub .scene-from,
+.scene.is-scrub .scene-book-shadow {
+  will-change: transform, opacity;
+}
+
+/* 입체 책: 앞표지와 책등 두 면.
+   (여기에 opacity나 will-change: opacity를 주면 브라우저가 책을 납작하게 눌러 버려서 책등이 안 보여요) */
+.scene.is-scrub .scene-book {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.scene.is-scrub .book-front,
+.scene.is-scrub .book-spine {
+  position: absolute;
+  top: 0;
+  backface-visibility: hidden;
+}
+
+.scene.is-scrub .book-front {
+  left: 0;
+  transform: translateZ(calc(var(--book-d) / 2));
+}
+
+.scene.is-scrub .book-front .cover {
+  box-shadow: inset 5px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.scene.is-scrub .book-spine {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  left: calc(50% - var(--book-d) / 2);
+  width: var(--book-d);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--cover-from, #1F2E63), var(--cover-to, #0E1638));
+  color: var(--cover-ink, #FFFFFF);
+  transform: rotateY(-90deg) translateZ(calc(var(--book-w) / 2));
+}
+
+.book-spine-title {            /* 책등에 세로로 적은 제목 */
+  max-height: 88%;
+  overflow: hidden;
+  font-size: var(--spine-font, calc(var(--book-d) * 0.46));   /* 제목이 길면 picks.js가 더 작게 정해요 */
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.scene.is-scrub .scene-book-shadow {   /* 꺼낸 책 아래의 그림자 */
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--book-w) * 1.15);
+  height: 44px;
+  background: radial-gradient(closest-side, var(--book-shadow), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 글은 무대 오른쪽 한자리에 겹쳐 두고 한 장씩 보여 줘요 */
+.scene.is-scrub .scene-texts {
+  position: absolute;
+  top: 0;
+  right: 6%;
+  bottom: 0;
+  display: grid;
+  align-items: center;
+  width: min(44%, 480px);
+  pointer-events: none;
+}
+
+.scene.is-scrub .scene-text {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.scene.is-scrub .scene-text--title {
+  padding: 36px 36px 38px;
+}
+
+.scene.is-scrub .scene-quote {   /* 무대가 좁아도 한 줄이 두 줄로 꺾이지 않게 화면 폭에 맞춰요 */
+  font-size: clamp(1.0625rem, 2.1vw, 1.625rem);
+}
+
+.scene.is-scrub .scene-author {
+  color: var(--muted);
+}
+
+.scene.is-scrub .scene-hint {
+  display: block;
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.scene.is-scrub .scene-progress {
+  display: flex;
+  position: absolute;
+  right: 6%;
+  bottom: 34px;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.scene.is-scrub .scene-progress.is-on {
+  opacity: 1;
+}
+
+.scene-progress span {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dash);
+  transition: background-color 0.3s var(--ease-out);
+}
+
+.scene-progress span.is-now {
+  background: var(--accent);
+}
+
+.scene.is-scrub .scene-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.2s var(--ease-out);
+}
+
+.scene.is-scrub .scene-skip:hover {
+  color: var(--text);
+}
+
+#info {
+  scroll-margin-top: 24px;
+}
+
+
+/* 6. 책 정보 ------------------------------------------------- */
+.pick-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px 48px;
+  padding: 32px 36px;
+}
+
+.pick-info .info-rows {
+  flex: 1 1 360px;
+}
+
+.pick-info .book-actions {
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: 0;
+}
+
+
+/* 7. 함께 읽으면 좋은 책 -------------------------------------
+   작은 선반 위에 세워 둔 세 권. 마우스를 올리면 책이 선반에서 살짝 뽑혀요. */
+.together {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.together-item {
+  position: relative;
+  padding: 28px 28px 26px;
+}
+
+.together-cover {
+  width: 104px;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.together-shelf {              /* 책이 서 있는 작은 선반 */
+  height: 6px;
+  margin: 0 -8px 20px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.together-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.together-title a {
+  transition: color 0.2s var(--ease-out);
+}
+
+.together-author {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.together-reason {
+  margin-top: 10px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .together-item:hover .together-cover {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .together-item:focus-within .together-cover {
+    transform: translateY(-8px);
+  }
+}
+
+
+/* 8. 한 줄 감상 ---------------------------------------------- */
+.comments {
+  padding: 28px 32px 12px;
+}
+
+.comment-form {
+  display: flex;
+  gap: 10px;
+}
+
+.comment-form .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-form .button {
+  flex: none;
+}
+
+.comment-help {
+  margin-top: 10px;
+}
+
+.comment-list {
+  margin-top: 16px;
+}
+
+.comment {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.comment-mine {                /* 내가 남긴 글 표시 */
+  flex: none;
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.comment-delete {
+  flex: none;
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.comment-delete:hover {
+  color: var(--text);
+}
+
+
+/* 9. 휴대폰 (768px 이하) ------------------------------------- */
+@media (max-width: 900px) {
+  /* 멈춘 장면의 글 세 장을 한 줄로 쌓아요 */
+  .scene:not(.is-scrub) .scene-texts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .together {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  /* 함께 읽으면 좋은 책: 표지는 왼쪽, 글은 오른쪽 */
+  .together-item {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 0 20px;
+    align-items: center;
+    padding: 20px 22px;
+  }
+
+  .together-cover {
+    grid-row: 1 / span 4;
+    width: 72px;
+  }
+
+  .together-shelf {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .scene {
+    --band: 176px;
+    --book-w: 112px;
+    --book-h: 168px;
+  }
+
+  .scene:not(.is-scrub) .scene-book {
+    left: 20px;
+  }
+
+  .scene:not(.is-scrub) .scene-text--title {
+    padding: 16px 0 8px calc(20px + var(--book-w) + 18px);
+  }
+
+  .scene-text {
+    padding: 22px 22px 24px;
+  }
+
+  .pick-info {
+    padding: 24px;
+  }
+
+  .pick-info .book-actions {
+    align-items: flex-start;
+  }
+
+  .comments {
+    padding: 22px 20px 8px;
+  }
+}

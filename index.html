@@ -6,7 +6,7 @@
   <title>원묵 도서관</title>
   <meta name="description" content="원묵 도서관 홈페이지. 책을 찾고, 이달의 책과 다가오는 행사, 새로 들어온 책, 공지를 볼 수 있어요.">
   <meta name="theme-color" content="#F3F4F6">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
 
   <!-- DEPLOY STEP: 사이트 주소가 정해지면 og:url과 og:image를 실제 주소로 넣어요 -->
   <meta property="og:type" content="website">
@@ -25,13 +25,13 @@
 
   <link rel="stylesheet" href="style.css">
 
-  <!-- 자바스크립트가 켜져 있다는 표시. 휴대폰 메뉴를 접어 둘 때 써요 -->
-  <script>document.documentElement.classList.add("js");</script>
+  <!-- 저장해 둔 화면 설정(어두운 화면, 글자 크기, 움직임 줄이기)을 화면이 그려지기 전에 적용해요 -->
+  <script src="prefs.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
-  <!-- 1. 상단 바: 도서관 이름, 메뉴 5개, 설정 버튼 -->
+  <!-- 1. 상단 바: 도서관 이름, 메뉴 5개, 설정 버튼. 모든 페이지가 똑같아요. 메뉴를 고치면 모든 html 파일에서 같이 고쳐야 해요 -->
   <header class="site-header">
     <div class="container header-inner">
       <a class="logo" href="index.html" aria-current="page">원묵 도서관</a>

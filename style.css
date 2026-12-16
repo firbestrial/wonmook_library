@@ -1,5 +1,8 @@
 /* ============================================================
-   style.css  원묵 도서관 메인 화면의 모양
+   style.css  원묵 도서관 메인 화면의 모양과, 모든 페이지가 함께 쓰는 모양
+
+   색, 글꼴, 상단 바, 바닥글, 카드, 표지처럼 모든 페이지가 쓰는 것이 여기에 있어요.
+   다른 페이지에만 쓰는 모양은 pages.css에, 이달의 책 장면은 picks.css에 있어요.
 
    차례
     1. 색과 크기 변수      7. 다가오는 행사
@@ -23,6 +26,14 @@
   --accent-hover: #2550D6;  /* 파랑 버튼에 마우스를 올렸을 때 */
   --badge-bg: #EAF0FF;      /* 날짜 배지 바탕 */
   --line: #E5E7EB;          /* 옅은 구분선 */
+  --field-line: #868D98;    /* 글칸과 고르는 버튼의 테두리 (바탕과 3:1 넘게) */
+  --on-accent: #FFFFFF;     /* 파란 버튼 위의 글씨 */
+  --on-text: #FFFFFF;       /* 본문 글씨 색 바탕 위의 글씨 */
+  --hover-wash: rgba(17, 24, 39, 0.05);   /* 마우스를 올렸을 때 옅게 깔리는 색 */
+  --ok: #0B7A45;            /* 대출 가능 */
+  --ok-bg: #E3F5EA;
+  --out: #C2341D;           /* 대출 중 */
+  --out-bg: #FDECE8;
 
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo",
@@ -34,8 +45,47 @@
   --section-gap: 64px;      /* 섹션 사이 간격 */
   --radius-card: 24px;
   --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 16px rgba(17, 24, 39, 0.03);
+  --shadow-float: 0 12px 32px rgba(17, 24, 39, 0.12);   /* 위에 떠 있는 판 (휴대폰 메뉴) */
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}
+
+/* 어두운 화면: 설정에서 고르거나 기기가 어두운 화면이면 prefs.js가 html에 data-theme="dark"를 붙여요.
+   같은 변수에 어두운 화면용 색을 넣어 주기만 하면 나머지는 그대로 따라와요. */
+html[data-theme="dark"] {
+  --bg: #111419;
+  --card: #1B1F27;
+  --text: #ECEFF3;
+  --muted: #A9B2BF;
+  --muted-on-bg: #A9B2BF;
+  --accent: #8FA9FF;
+  --accent-hover: #A6BAFF;
+  --badge-bg: #1D2740;
+  --line: #2A303A;
+  --field-line: #6B7483;
+  --on-accent: #0E1220;
+  --on-text: #111419;
+  --hover-wash: rgba(236, 239, 243, 0.07);
+  --ok: #5FD79A;
+  --ok-bg: #12301F;
+  --out: #FF9C8A;
+  --out-bg: #3A1A14;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--line);
+
+  color-scheme: dark;
+}
+
+/* 설정의 글자 크기: 글씨만 커지고 여백은 그대로예요 */
+html[data-font="large"] {
+  font-size: 112.5%;
+}
+
+html[data-font="larger"] {
+  font-size: 125%;
 }
 
 
@@ -134,7 +184,7 @@ main:focus {
   padding: 10px 16px;
   border-radius: 12px;
   background: var(--text);
-  color: #FFFFFF;
+  color: var(--on-text);
   font-weight: 600;
   transform: translateY(-200%);
   transition: transform 0.2s var(--ease-out);
@@ -226,11 +276,13 @@ main:focus {
   background: var(--cover-dot, #F4D88A);
 }
 
+/* 임시 표지의 글씨는 그림의 일부라서, 설정에서 글자를 키워도 표지 밖으로 넘치지 않게 px로 적어요.
+   (제목과 지은이는 표지 옆에 진짜 글로 따로 있어요) */
 .cover-title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 1rem;
-  font-size: clamp(0.8125rem, 13cqw, 1.375rem);   /* 표지 폭에 맞춰 커지고 작아져요 */
+  font-size: 15px;
+  font-size: clamp(13px, 13cqw, 22px);   /* 표지 폭에 맞춰 커지고 작아져요 */
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -244,8 +296,8 @@ main:focus {
   display: -webkit-box;
   margin-top: 6%;
   overflow: hidden;
-  font-size: 0.75rem;
-  font-size: clamp(0.75rem, 8cqw, 0.875rem);
+  font-size: 12px;
+  font-size: clamp(12px, 8cqw, 14px);
   font-weight: 500;
   line-height: 1.35;
   -webkit-box-orient: vertical;
@@ -268,8 +320,50 @@ main:focus {
   object-fit: cover;
 }
 
-/* 자바스크립트가 꺼져 있으면 내용을 그릴 수 없으니, 빈 섹션 대신 안내 한 줄만 보여 줘요 */
-html:not(.js) .section {
+/* 카드 안의 링크 하나가 카드 전체를 덮게 해요. 카드에는 position: relative가 있어야 해요 */
+.card-link::after,
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.row-link::after {            /* 줄 하나를 덮을 때는 모서리를 작게 */
+  inset: 0 -12px;
+  border-radius: 12px;
+}
+
+.card-link:focus-visible,
+.row-link:focus-visible {
+  outline: none;
+}
+
+.card-link:focus-visible::after,
+.row-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.row-link:focus-visible::after {
+  outline-offset: -2px;
+}
+
+/* 표지와 제목을 함께 감싼 링크 */
+.book-link {
+  display: block;
+  border-radius: 10px;
+}
+
+.book-link .cover {
+  transition: transform 0.3s var(--ease-out);
+}
+
+/* 자바스크립트가 꺼져 있으면 내용을 그릴 수 없으니, 빈 섹션과 움직이지 않는 검색창 대신 안내 한 줄만 보여 줘요 */
+html:not(.js) .section,
+html:not(.js) .search-form,
+html:not(.js) .choice-row,
+html:not(.js) .page-lead {
   display: none;
 }
 
@@ -323,11 +417,11 @@ html:not(.js) .section {
 }
 
 .site-nav a:hover {
-  background: rgba(17, 24, 39, 0.05);
+  background: var(--hover-wash);
   color: var(--text);
 }
 
-.site-nav a[aria-current="page"] {   /* 지금 보고 있는 메뉴 */
+.site-nav a[aria-current] {           /* 지금 보고 있는 메뉴 */
   background: var(--badge-bg);
   color: var(--accent);
 }
@@ -350,6 +444,10 @@ html:not(.js) .section {
 
 .icon-button:hover {
   color: var(--text);
+}
+
+.settings-link[aria-current] {       /* 설정 페이지를 보고 있을 때 */
+  color: var(--accent);
 }
 
 .menu-toggle {
@@ -454,7 +552,7 @@ html:not(.js) .section {
   border: 0;
   border-radius: 14px;
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   font-size: 1.0625rem;
   font-weight: 700;
   cursor: pointer;
@@ -556,6 +654,7 @@ html:not(.js) .section {
 }
 
 .event-card {
+  position: relative;
   padding: 24px 26px 26px;
 }
 
@@ -579,6 +678,12 @@ html:not(.js) .section {
 .event-date .date-weekday {
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+.event-title a,
+.notice-title,
+.book-title {
+  transition: color 0.2s var(--ease-out);
 }
 
 .event-title {
@@ -626,6 +731,7 @@ html:not(.js) .section {
 }
 
 .notice {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -714,11 +820,24 @@ html:not(.js) .section {
     animation: rise 0.6s var(--ease-out) backwards;
     animation-delay: calc(var(--i, 0) * 70ms);
   }
+
+  /* 키보드로 들어온 조각은 기다리지 않고 바로 보여 줘요 */
+  html.reveal-on:not([data-motion="reduce"]) .reveal-item:focus-within {
+    opacity: 1;
+    animation: none;
+  }
 }
 
 @media (hover: hover) {
   .pick-card:hover .pick-more {
     color: var(--text);
+  }
+
+  /* 누를 수 있는 카드와 줄은 마우스를 올리면 제목이 파랗게 바뀌어요 */
+  .card-link:hover,
+  .row-link:hover,
+  .book-link:hover .book-title {
+    color: var(--accent);
   }
 }
 
@@ -731,6 +850,11 @@ html:not(.js) .section {
   html:not([data-motion="reduce"]) .pick-card:hover .arrow,
   html:not([data-motion="reduce"]) .more:hover .arrow {
     transform: translateX(3px);
+  }
+
+  /* 책 표지에 마우스를 올리면 살짝 들려요 */
+  html:not([data-motion="reduce"]) .book-link:hover .cover {
+    transform: translateY(-4px);
   }
 }
 
@@ -750,7 +874,7 @@ html:not(.js) .section {
   }
 }
 
-/* 나중에 설정 페이지의 "움직임 줄이기"가 html에 data-motion="reduce"를 붙이면 똑같이 꺼져요 */
+/* 설정 페이지의 "움직임 줄이기"를 켜면 prefs.js가 html에 data-motion="reduce"를 붙여서 똑같이 꺼져요 */
 html[data-motion="reduce"] *,
 html[data-motion="reduce"] *::before,
 html[data-motion="reduce"] *::after {
@@ -805,7 +929,7 @@ html[data-motion="reduce"] *::after {
     padding: 8px;
     border-radius: 20px;
     background: var(--card);
-    box-shadow: 0 12px 32px rgba(17, 24, 39, 0.12);
+    box-shadow: var(--shadow-float);
     visibility: hidden;
     opacity: 0;
     transform: translateY(-8px);
