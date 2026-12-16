@@ -6,7 +6,7 @@
 
    차례
     0. 준비
-    1. 자료 검색 (search.html?q=찾는 말)
+    1. 자료 검색 (search.html?q=찾는 말) 과 자동 완성
     2. 책 정보 (book.html?t=책 제목)
    ============================================================ */
 
@@ -32,7 +32,9 @@
 
 
   /* 1. 자료 검색 -----------------------------------------------
-     찾는 말이 제목, 지은이, 주제 가운데 하나에 들어 있는 책을 보여 줘요. */
+     찾는 말이 제목, 지은이, 주제 가운데 하나에 들어 있는 책을 보여 줘요.
+     결과는 찾는 곳, 분류, 정렬, 대출 가능한 책만 보기로 좁힐 수 있어요.
+     지금 상태는 주소에 담겨요: search.html?q=시&in=title&kdc=8&sort=new&free=1 */
 
   function setUpSearchPage() {
     const form = document.querySelector(".search-form");
@@ -41,14 +43,73 @@
     const count = document.getElementById("result-count");
     const list = document.getElementById("result-list");
     const onlyFree = document.getElementById("available-only");
+    const scopeBox = document.getElementById("search-scope");
+    const classBox = document.getElementById("search-class");
+    const sortBox = document.getElementById("search-sort");
+    const filters = document.querySelector(".result-filters");
     const note = document.getElementById("sample-note");
-    if (!form || !input || !section || !count || !list || !onlyFree) return;
+    if (!form || !input || !section || !count || !list || !onlyFree || !scopeBox || !classBox || !sortBox) return;
 
-    let query = readParam("q");
+    const P = window.LibraryPrefs;
+    const prefs = P ? P.read() : { searchScope: "all", availableOnly: false };
+    const SORTS = ["match", "title", "new"];
 
-    // "대출 가능한 책만 보기"는 설정에서 정한 값으로 시작해요
-    onlyFree.checked = Boolean(window.LibraryPrefs && window.LibraryPrefs.read().availableOnly);
+    // 지금 상태: 찾는 말, 찾는 곳, 분류(첫 자리), 정렬, 대출 가능한 책만
+    const state = { q: "", scope: "all", kdc: "", sort: "match", free: false };
+
+    function isScope(value) {
+      return C.scopes.some(function (scope) {
+        return scope.id === value;
+      });
+    }
+
+    // 주소 → 상태. 주소에 적혀 있지 않은 것은 설정에서 정한 처음 값을 써요
+    function readState() {
+      const scope = readParam("in");
+      const kdc = readParam("kdc");
+      const sort = readParam("sort");
+      const free = readParam("free");
+      state.q = readParam("q");
+      state.scope = isScope(scope) ? scope : isScope(prefs.searchScope) ? prefs.searchScope : "all";
+      state.kdc = /^[0-9]$/.test(kdc) ? kdc : "";
+      state.sort = SORTS.indexOf(sort) !== -1 ? sort : "match";
+      state.free = free === "1" ? true : free === "0" ? false : prefs.availableOnly === true;
+    }
+
+    // 상태 → 주소. 다른 사람이 열어도 같은 결과가 나오게, 처음 값과 다른 것은 모두 적어요
+    function address() {
+      const parts = ["q=" + encodeURIComponent(state.q)];
+      if (state.scope !== "all" || prefs.searchScope !== "all") parts.push("in=" + state.scope);
+      if (state.kdc !== "") parts.push("kdc=" + state.kdc);
+      if (state.sort !== "match") parts.push("sort=" + state.sort);
+      if (state.free || prefs.availableOnly === true) parts.push("free=" + (state.free ? "1" : "0"));
+      return "search.html?" + parts.join("&");
+    }
+
     if (note) note.textContent = C.SAMPLE_NOTE;
+
+    // 찾는 곳을 고르는 칸: "전체에서", "제목에서" ...
+    C.scopes.forEach(function (scope) {
+      scopeBox.append(new Option(scope.name + "에서", scope.id));
+    });
+
+    // 분류를 고르는 칸: 지금 찾는 말에 맞는 책이 분류마다 몇 권인지 함께 적어요
+    function fillClasses(counts) {
+      classBox.textContent = "";
+      classBox.append(new Option("모든 분류", ""));
+      C.classes.forEach(function (item) {
+        const books = counts[item.id] || 0;
+        const option = new Option(item.id + "00 " + item.name + (books > 0 ? " (" + books + ")" : ""), item.id);
+        option.disabled = books === 0 && state.kdc !== item.id;
+        classBox.append(option);
+      });
+      classBox.value = state.kdc;
+    }
+
+    // 처음 값이 아닌 것을 고른 칸은 파랗게 표시해요
+    function mark(box, isSet) {
+      box.parentNode.classList.toggle("is-set", isSet);
+    }
 
     function makeResult(book) {
       const row = el("li", "result");
@@ -71,35 +132,111 @@
       return row;
     }
 
-    function makeEmpty(hiddenCount) {
+    // 결과가 없을 때의 안내
+    function makeEmpty() {
       const row = el("li", "result-none empty");
-      if (hiddenCount > 0) {
-        row.textContent = "지금 빌릴 수 있는 책이 없어요. '대출 가능한 책만 보기'를 끄면 " + hiddenCount + "권이 나와요.";
+      const narrowed = state.scope !== "all" || state.kdc !== "";
+      const loose = C.search(state.q).length;                  // 조건을 모두 풀었을 때 나오는 권수
+
+      // 대출 가능한 책만 보기 때문에 안 나온 경우
+      if (loose > 0 && state.free && !narrowed) {
+        row.textContent = "지금 빌릴 수 있는 책이 없어요. '대출 가능한 책만 보기'를 끄면 " + loose + "권이 나와요.";
         return row;
       }
+
+      // 찾는 곳이나 분류를 좁혀서 안 나온 경우
+      if (loose > 0) {
+        const reset = el("button", "text-button", "조건을 풀고 다시 보기");
+        reset.type = "button";
+        reset.addEventListener("click", function () {
+          state.scope = "all";
+          state.kdc = "";
+          state.free = false;
+          update(false);
+          scopeBox.focus();
+        });
+        row.append(el("p", null, "이 조건에 맞는 책이 없어요. 조건을 풀면 " + loose + "권이 나와요."), reset);
+        return row;
+      }
+
+      // 어디에도 없는 경우: 글자가 조금 틀렸을 수 있으니 비슷한 책을 보여 줘요
       const request = el("a", null, "희망 도서로 신청");
       request.href = "guide.html#request";
-      row.append("찾는 책이 없어요. 다른 낱말로 찾아보거나 ", request, "해 보세요.");
+      const lead = el("p");
+      lead.append("찾는 책이 없어요. 다른 낱말로 찾아보거나 ", request, "해 보세요.");
+      row.append(lead);
+
+      const near = C.similar(state.q, 3);
+      if (near.length > 0) {
+        const nearList = el("ul", "near-list");
+        nearList.setAttribute("role", "list");
+        near.forEach(function (book) {
+          // 제목과 지은이를 한 링크로 묶어서 누르는 자리를 넓혀요
+          const item = el("li");
+          const link = el("a", "near-link");
+          link.href = L.bookLink(book.title);
+          link.append(el("span", "near-book", book.title), " ", el("span", "near-author", book.author));
+          item.append(link);
+          nearList.append(item);
+        });
+        row.append(el("p", "near-title", "혹시 이 책을 찾으셨나요?"), nearList);
+      }
       return row;
     }
 
-    function show() {
-      input.value = query;
-      list.textContent = "";
+    // 최근에 찾은 말: 찾는 말이 없을 때만 검색창 아래에 보여 줘요
+    const recentBox = document.getElementById("recent");
+    const recentList = document.getElementById("recent-list");
+    const recentClear = document.getElementById("recent-clear");
 
-      if (!query) {
+    function showRecent() {
+      if (!recentBox || !recentList) return;
+      const words = P && !state.q ? P.readRecent() : [];
+      recentList.textContent = "";
+      words.forEach(function (word) {
+        const item = el("li");
+        const link = el("a", "choice", word);
+        link.href = "search.html?q=" + encodeURIComponent(word);
+        item.append(link);
+        recentList.append(item);
+      });
+      recentBox.hidden = words.length === 0;
+    }
+
+    if (recentClear) {
+      recentClear.addEventListener("click", function () {
+        if (P) P.clearRecent();
+        showRecent();
+        input.focus();
+      });
+    }
+
+    function show() {
+      input.value = state.q;
+      list.textContent = "";
+      scopeBox.value = state.scope;
+      sortBox.value = state.sort;
+      onlyFree.checked = state.free;
+      mark(scopeBox, state.scope !== "all");
+      mark(classBox, state.kdc !== "");
+      mark(sortBox, state.sort !== "match");
+      showRecent();
+
+      if (!state.q) {
         section.hidden = true;
         count.textContent = "";
         return;
       }
 
-      const found = C.search(query, { availableOnly: onlyFree.checked });
+      fillClasses(C.countByClass(state.q, { availableOnly: state.free, scope: state.scope }));
+      const found = C.search(state.q, { availableOnly: state.free, scope: state.scope, kdc: state.kdc, sort: state.sort });
       section.hidden = false;
-      count.textContent = "'" + query + "' 검색 결과 " + found.length + "권";
+      count.textContent = "'" + state.q + "' 검색 결과 " + found.length + "권";
+      // 조건을 다 풀어도 없는 말이면 좁히는 칸은 쓸 데가 없으니 감춰요
+      if (filters) filters.hidden = found.length === 0 && C.search(state.q).length === 0;
 
       if (found.length === 0) {
-        const all = onlyFree.checked ? C.search(query).length : 0;
-        list.append(makeEmpty(all));
+        list.append(makeEmpty());
         return;
       }
       found.forEach(function (book) {
@@ -107,28 +244,161 @@
       });
     }
 
+    // 상태가 바뀌면 주소를 고치고 다시 그려요. 새로 찾을 때만 뒤로 가기에 남겨요
+    function update(isNewSearch) {
+      try {
+        window.history[isNewSearch ? "pushState" : "replaceState"](null, "", address());
+      } catch (error) {
+        /* 주소를 바꿀 수 없는 곳(파일로 바로 연 경우)에서도 검색은 돼요 */
+      }
+      show();
+    }
+
+    function runSearch(words) {
+      closeSuggest();
+      state.q = String(words || "").trim();
+      state.kdc = "";                        // 새로 찾으면 분류 좁히기는 풀어요
+      if (P) P.addRecent(state.q);
+      update(true);
+    }
+
     // 찾기를 누르면 페이지를 새로 열지 않고 그 자리에서 결과를 바꿔요.
     // (빈 칸으로 누른 경우는 main.js가 먼저 막고 안내를 보여 줘요)
     form.addEventListener("submit", function (event) {
       if (event.defaultPrevented) return;
       event.preventDefault();
-      query = input.value.trim();
-      try {
-        window.history.pushState(null, "", "search.html?q=" + encodeURIComponent(query));
-      } catch (error) {
-        /* 주소를 바꿀 수 없는 곳(파일로 바로 연 경우)에서도 검색은 돼요 */
-      }
-      show();
+      runSearch(input.value);
     });
 
     // 뒤로 가기, 앞으로 가기를 누르면 그때의 검색 결과로 돌아가요
     window.addEventListener("popstate", function () {
-      query = readParam("q");
+      closeSuggest();
+      readState();
       show();
     });
 
-    onlyFree.addEventListener("change", show);
+    onlyFree.addEventListener("change", function () {
+      state.free = onlyFree.checked;
+      update(false);
+    });
+    scopeBox.addEventListener("change", function () {
+      state.scope = scopeBox.value;
+      update(false);
+    });
+    classBox.addEventListener("change", function () {
+      state.kdc = classBox.value;
+      update(false);
+    });
+    sortBox.addEventListener("change", function () {
+      state.sort = sortBox.value;
+      update(false);
+    });
 
+
+    /* 자동 완성: 두 글자부터 검색창 아래에 제목과 지은이를 많아야 다섯 줄 보여 줘요.
+       화살표로 고르고 Enter로 찾고, Esc로 닫아요. 마우스나 손가락으로 눌러도 돼요. */
+    const suggestBox = document.getElementById("suggest-list");
+    let hints = [];            // 지금 보여 주는 줄
+    let active = -1;           // 화살표로 고른 줄. -1은 아직 고르지 않음
+
+    if (suggestBox) {
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "list");
+      input.setAttribute("aria-controls", "suggest-list");
+      input.setAttribute("aria-expanded", "false");
+    }
+
+    function closeSuggest() {
+      hints = [];
+      active = -1;
+      if (!suggestBox) return;
+      suggestBox.hidden = true;
+      suggestBox.textContent = "";
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
+
+    function setActive(index) {
+      active = index;
+      Array.prototype.forEach.call(suggestBox.children, function (row, rowIndex) {
+        row.classList.toggle("is-active", rowIndex === index);
+        row.setAttribute("aria-selected", rowIndex === index ? "true" : "false");
+      });
+      if (index >= 0) input.setAttribute("aria-activedescendant", "suggest-" + index);
+      else input.removeAttribute("aria-activedescendant");
+    }
+
+    function openSuggest() {
+      if (!suggestBox) return;
+      const found = C.suggest(input.value, 5);
+      if (found.length === 0) {
+        closeSuggest();
+        return;
+      }
+      hints = found;
+      active = -1;
+      suggestBox.textContent = "";
+      hints.forEach(function (hint, index) {
+        const row = el("li", "suggest-item");
+        row.id = "suggest-" + index;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", "false");
+        row.append(el("span", "suggest-text", hint.text), el("span", "suggest-kind", hint.kind));
+        // 누르는 순간 검색창이 초점을 잃으면 목록이 먼저 닫혀 버려서, 초점을 그대로 둬요
+        row.addEventListener("mousedown", function (event) {
+          event.preventDefault();
+        });
+        row.addEventListener("click", function () {
+          input.value = hint.text;
+          runSearch(hint.text);
+        });
+        suggestBox.append(row);
+      });
+      suggestBox.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      input.removeAttribute("aria-activedescendant");
+    }
+
+    if (suggestBox) {
+      input.addEventListener("input", openSuggest);
+      input.addEventListener("blur", closeSuggest);
+
+      input.addEventListener("keydown", function (event) {
+        if (event.isComposing || event.keyCode === 229) return;   // 한글을 조합하는 중에는 건드리지 않아요
+        const isOpen = !suggestBox.hidden;
+
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          if (!isOpen) {
+            if (event.key === "ArrowUp") return;
+            openSuggest();
+            if (hints.length === 0) return;
+            event.preventDefault();
+            setActive(0);
+            return;
+          }
+          event.preventDefault();
+          const last = hints.length - 1;
+          if (event.key === "ArrowDown") setActive(active >= last ? 0 : active + 1);
+          else setActive(active <= 0 ? last : active - 1);
+        } else if (event.key === "Enter") {
+          // 고른 줄이 있으면 그 말로 찾고, 없으면 적은 말 그대로 찾아요
+          if (isOpen && active >= 0) {
+            event.preventDefault();
+            const chosen = hints[active].text;
+            input.value = chosen;
+            runSearch(chosen);
+          }
+        } else if (event.key === "Escape") {
+          if (isOpen) {
+            event.preventDefault();
+            closeSuggest();
+          }
+        }
+      });
+    }
+
+    readState();
+    if (state.q && P) P.addRecent(state.q);    // 메인 화면에서 찾아 넘어온 말도 기억해요
     show();
   }
 

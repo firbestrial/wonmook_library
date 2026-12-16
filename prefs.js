@@ -4,7 +4,7 @@
    모든 페이지의 <head>에서 가장 먼저 불러요. 화면이 그려지기 전에
    적용해야 밝은 화면이 잠깐 보였다가 어두워지는 깜빡임이 없어요.
 
-   설정은 이 기기의 브라우저(localStorage)에만 저장돼요.
+   설정과 최근에 찾은 말은 이 기기의 브라우저(localStorage)에만 저장돼요.
    설정을 바꾸는 화면은 settings.html에 있어요.
    ============================================================ */
 
@@ -20,12 +20,15 @@
     fontSize: "normal",     // normal | large | larger
     motion: "system",       // system(기기 설정 따르기) | reduce
     availableOnly: false,   // 검색할 때 "대출 가능한 책만 보기"를 처음부터 켜 둘지
+    searchScope: "all",     // 검색할 때 처음 찾는 곳: all(전체) | title | author | publisher | subject
+    keepRecent: true,       // 최근에 찾은 말을 이 기기에 기억해 둘지
   };
 
   var ALLOWED = {
     theme: ["system", "light", "dark"],
     fontSize: ["normal", "large", "larger"],
     motion: ["system", "reduce"],
+    searchScope: ["all", "title", "author", "publisher", "subject"],
   };
 
   var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -99,6 +102,46 @@
     return read();
   }
 
+  /* 최근에 찾은 말: 설정과 따로 저장해요. 최근 것부터 많아야 6개 */
+  var RECENT_KEY = "library-recent-searches";
+  var RECENT_MAX = 6;
+
+  function readRecent() {
+    var list = [];
+    try {
+      list = JSON.parse(window.localStorage.getItem(RECENT_KEY) || "[]");
+    } catch (error) {
+      list = [];
+    }
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (item) {
+      return typeof item === "string" && item.trim() !== "";
+    }).slice(0, RECENT_MAX);
+  }
+
+  // 찾은 말을 맨 앞에 넣어요. 설정에서 기억하기를 꺼 두었으면 아무것도 하지 않아요
+  function addRecent(text) {
+    var word = String(text || "").trim().slice(0, 40);
+    if (word === "" || read().keepRecent !== true) return;
+    var list = readRecent().filter(function (item) {
+      return item !== word;
+    });
+    list.unshift(word);
+    try {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
+    } catch (error) {
+      /* 저장소를 못 쓰는 브라우저에서는 기억하지 않아요 */
+    }
+  }
+
+  function clearRecent() {
+    try {
+      window.localStorage.removeItem(RECENT_KEY);
+    } catch (error) {
+      /* 지울 것이 없어도 괜찮아요 */
+    }
+  }
+
   root.classList.add("js");       // 자바스크립트가 켜져 있다는 표시
   apply(read());
 
@@ -114,5 +157,13 @@
     if (event.key === KEY || event.key === null) apply(read());
   });
 
-  window.LibraryPrefs = { read: read, write: write, reset: reset, defaults: DEFAULTS };
+  window.LibraryPrefs = {
+    read: read,
+    write: write,
+    reset: reset,
+    defaults: DEFAULTS,
+    readRecent: readRecent,
+    addRecent: addRecent,
+    clearRecent: clearRecent,
+  };
 })();

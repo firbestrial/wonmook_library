@@ -55,26 +55,43 @@
 
   <main id="main" tabindex="-1" data-page="search">
 
-    <!-- 제목과 검색창: 책을 찾는 일만 해요 -->
+    <!-- 제목과 검색창: 책을 찾는 일만 해요.
+         두 글자부터 검색창 아래에 자동 완성이 나오고, 찾는 말이 없을 때는 최근에 찾은 말을 보여 줘요 -->
     <section class="page-head container search-page" aria-labelledby="search-title">
       <h1 id="search-title">자료 검색</h1>
       <form class="search-form" action="search.html" method="get" role="search">
         <label class="visually-hidden" for="search-input">책 검색</label>
         <input class="search-input" id="search-input" name="q" type="search" placeholder="책 제목, 저자, 주제" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint">
         <button class="search-button" type="submit">찾기</button>
+        <ul class="suggest" id="suggest-list" role="listbox" aria-label="자동 완성" hidden></ul>
       </form>
       <p class="search-hint" id="search-hint" role="status"></p>
+      <div class="recent" id="recent" hidden>
+        <h2 class="recent-title" id="recent-title">최근에 찾은 말</h2>
+        <ul class="recent-list" id="recent-list" role="list" aria-labelledby="recent-title"></ul>
+        <button class="recent-clear" type="button" id="recent-clear">지우기</button>
+      </div>
     </section>
 
     <noscript>
       <p class="container noscript">자바스크립트가 꺼져 있어서 내용을 보여 드리지 못했어요.</p>
     </noscript>
 
-    <!-- 검색 결과: 찾는 말이 있을 때만 보여요. search.js가 books.js에서 찾아 그려요 -->
+    <!-- 검색 결과: 찾는 말이 있을 때만 보여요. search.js가 books.js에서 찾아 그려요.
+         결과 위의 줄에서 찾는 곳, 분류, 정렬, 대출 가능한 책만 보기를 고를 수 있어요 -->
     <section class="section container" id="results" aria-label="검색 결과" hidden>
       <div class="result-tools">
         <p class="result-count" id="result-count" role="status"></p>
-        <label class="check"><input type="checkbox" id="available-only"> 대출 가능한 책만 보기</label>
+        <div class="result-filters" role="group" aria-label="결과 좁히기">
+          <span class="filter"><select id="search-scope" aria-label="찾는 곳"></select></span>
+          <span class="filter"><select id="search-class" aria-label="분류"></select></span>
+          <span class="filter"><select id="search-sort" aria-label="정렬">
+            <option value="match">잘 맞는 순</option>
+            <option value="title">제목순</option>
+            <option value="new">최근에 나온 순</option>
+          </select></span>
+          <label class="check"><input type="checkbox" id="available-only"> 대출 가능한 책만 보기</label>
+        </div>
       </div>
       <ul class="card result-list" id="result-list" role="list"></ul>
       <p class="small-note small-note--on-bg" id="sample-note"></p>
