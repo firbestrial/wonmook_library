@@ -10,7 +10,7 @@
    차례
     0. 준비 (개수, 표지 색, 도우미)     6. 휴대폰 메뉴
     1. 책 표지                        7. 검색창
-    2. 이달의 책                      8. 새 책 줄을 키보드로 넘기기
+    2. 이달의 책                      8. 책 줄을 키보드로 넘기기
     3. 다가오는 행사                   9. 화면에 들어올 때 나타나기
     4. 새로 들어온 책                 10. 다른 파일과 함께 쓰는 도구
     5. 공지
@@ -423,28 +423,28 @@
   }
 
 
-  /* 8. 새 책 줄을 키보드로 넘기기 -------------------------------
-     휴대폰 폭에서 책 줄이 옆으로 넘치면, 키보드 화살표로도 넘길 수 있게 해요. */
+  /* 8. 책 줄을 키보드로 넘기기 ---------------------------------
+     휴대폰 폭에서 책 줄(.book-scroller)이 옆으로 넘치면, 키보드 화살표로도 넘길 수 있게 해요.
+     다른 페이지의 스크립트가 책 줄을 그린 뒤에 Library.refreshScrollers()로 한 번 더 불러요. */
 
-  function setUpBookScroller() {
-    const scroller = document.getElementById("book-scroller");
-    if (!scroller) return;
-
-    function update() {
+  function updateBookScrollers() {
+    document.querySelectorAll(".book-scroller").forEach(function (scroller) {
       const overflowing = scroller.scrollWidth > scroller.clientWidth + 1;
       if (overflowing) {
         scroller.tabIndex = 0;
         scroller.setAttribute("role", "region");
-        scroller.setAttribute("aria-label", "새로 들어온 책 목록. 옆으로 넘겨 볼 수 있어요");
+        scroller.setAttribute("aria-label", (scroller.getAttribute("data-name") || "책 목록") + ". 옆으로 넘겨 볼 수 있어요");
       } else {
         scroller.removeAttribute("tabindex");
         scroller.removeAttribute("role");
         scroller.removeAttribute("aria-label");
       }
-    }
+    });
+  }
 
-    update();
-    window.addEventListener("resize", update);
+  function setUpBookScroller() {
+    updateBookScrollers();
+    window.addEventListener("resize", updateBookScrollers);
   }
 
 
@@ -505,6 +505,7 @@
     sortedPicks: sortedPicks,
     currentPick: currentPick,
     refreshReveal: setUpReveal,
+    refreshScrollers: updateBookScrollers,
   };
 
 

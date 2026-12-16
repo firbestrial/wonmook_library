@@ -662,6 +662,11 @@ details[open] .notice-chevron {
   color: var(--muted);
 }
 
+.book-summary {                /* 책 소개 한두 문장 */
+  max-width: 60ch;
+  margin-top: 20px;
+}
+
 .book-detail .info-rows {
   margin-top: 32px;
 }
@@ -673,13 +678,48 @@ details[open] .notice-chevron {
   gap: 6px 12px;
 }
 
-.copy-list {
-  display: grid;
-  gap: 4px;
-  margin-top: 10px;
+/* 권마다의 상태를 적은 작은 표 */
+.copy-table {
+  margin-top: 14px;
+  border-collapse: collapse;
   font-size: 0.9375rem;
   font-weight: 400;
+  text-align: left;
+}
+
+.copy-table th,
+.copy-table td {
+  padding: 9px 28px 9px 0;
+}
+
+.copy-table th:last-child,
+.copy-table td:last-child {
+  padding-right: 0;
+}
+
+.copy-table thead th {
+  padding-top: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--muted);
+}
+
+.copy-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.copy-table tbody th {
+  font-weight: 600;
+}
+
+.copy-free {
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.copy-out {
+  font-weight: 600;
+  color: var(--out);
 }
 
 .book-actions {
@@ -1023,6 +1063,20 @@ details[open] .notice-chevron {
   .book-detail .info-rows {
     margin-top: 24px;
     gap: 12px 20px;
+  }
+
+  /* 권마다의 상태 표가 있는 줄은 이름과 내용을 위아래로 쌓아서 표가 카드 폭을 다 쓰게 해요 */
+  .info-rows .info-wide {
+    grid-column: 1 / -1;
+  }
+
+  .info-rows dd.info-wide {
+    margin-top: -4px;
+  }
+
+  .copy-table th,
+  .copy-table td {
+    padding-right: 20px;
   }
 
   .book-actions {

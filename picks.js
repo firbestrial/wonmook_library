@@ -660,7 +660,7 @@
       const where = el("a", "button", "서가 위치 보기");
       where.href = C.shelfLink(found.shelf);
       actions.append(where);
-      if (C.SAMPLE_NOTE) actions.append(el("p", "small-note", C.SAMPLE_NOTE));
+      if (C.stateNote) actions.append(el("p", "small-note", C.stateNote));
       box.append(actions);
     }
   }
