@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내용 편집 | 원묵 도서관</title>
+  <meta name="description" content="행사, 공지, 이달의 책, 새로 들어온 책을 고쳐서 새 data.js 파일로 받는 곳이에요.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F3F4F6">
+  <meta name="color-scheme" content="light dark">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
+
+  <!-- 글꼴: Pretendard -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="edit.css">
+
+  <!-- 저장해 둔 화면 설정(어두운 화면, 글자 크기, 움직임 줄이기)을 화면이 그려지기 전에 적용해요 -->
+  <script src="prefs.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <!-- 상단 바: 모든 페이지가 똑같아요. 메뉴를 고치면 모든 html 파일에서 같이 고쳐야 해요 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">원묵 도서관</a>
+
+      <!-- 휴대폰에서만 보이는 메뉴 버튼. 버튼 바로 다음에 메뉴가 와야 키보드로 이어서 갈 수 있어요 -->
+      <button class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기">
+        <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="주 메뉴">
+        <ul role="list">
+          <li><a href="search.html">자료 검색</a></li>
+          <li><a href="picks.html">이달의 책</a></li>
+          <li><a href="events.html">행사</a></li>
+          <li><a href="guide.html">이용 안내</a></li>
+          <li><a href="notices.html">공지</a></li>
+        </ul>
+      </nav>
+
+      <a class="icon-button settings-link" href="settings.html" aria-label="설정">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M3 6h7M16 6h1M3 14h1M10 14h7"/>
+          <circle cx="13" cy="6" r="2.4"/>
+          <circle cx="7" cy="14" r="2.4"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" data-page="edit">
+
+    <!-- 제목과 가는 곳. 이 페이지는 메뉴에 없어요. 주소(edit.html)를 아는 사람이 열어요.
+         여기서 고친 것은 파일로 받을 뿐이고 사이트는 바뀌지 않아서, 로그인이 없어요 -->
+    <section class="page-head container">
+      <h1>내용 편집</h1>
+      <p class="page-lead">행사, 공지, 이달의 책, 새로 들어온 책을 고쳐서 새 data.js 파일로 받는 곳이에요. 여기서 고쳐도 사이트는 바뀌지 않고, 받은 파일을 올려야 바뀌어요.</p>
+      <nav class="choice-row" aria-label="편집할 곳">
+        <a class="choice" href="#edit-events">행사</a>
+        <a class="choice" href="#edit-notices">공지</a>
+        <a class="choice" href="#edit-picks">이달의 책</a>
+        <a class="choice" href="#edit-newbooks">새로 들어온 책</a>
+        <a class="choice" href="#edit-guide">이용 안내</a>
+        <a class="choice" href="#edit-save">파일 받기</a>
+      </nav>
+    </section>
+
+    <noscript>
+      <p class="container noscript">자바스크립트가 꺼져 있어서 내용을 보여 드리지 못했어요.</p>
+    </noscript>
+
+    <!-- 이 기기에서 고치던 내용이 남아 있을 때만 보이는 안내 -->
+    <div class="container">
+      <div class="edit-draft" id="edit-draft" hidden>
+        <p id="edit-draft-text" tabindex="-1"></p>
+        <button class="button button--quiet" type="button" id="edit-draft-use" hidden>고치던 내용 불러오기</button>
+        <button class="text-button" type="button" id="edit-draft-drop" hidden>고치던 내용 버리기</button>
+      </div>
+    </div>
+
+    <!-- 추가하고 지우고 옮긴 것을 화면 낭독기에 알리는 자리 -->
+    <p class="visually-hidden" id="edit-live" role="status"></p>
+
+    <!-- 1. 행사. 목록은 edit.js가 data.js의 events로 그려요 -->
+    <section class="section container edit-section" id="edit-events" aria-labelledby="edit-events-title">
+      <div class="section-head">
+        <h2 id="edit-events-title">행사</h2>
+      </div>
+      <p class="edit-help">이름을 누르면 펼쳐져요. 지난 행사는 사이트에서 알아서 빠지고, 한 줄 설명은 행사 페이지에만 나와요.</p>
+      <div class="edit-tools">
+        <button class="button button--quiet" type="button" data-add="events">행사 추가</button>
+        <button class="text-button" type="button" id="events-clear-past" hidden></button>
+      </div>
+      <div class="edit-list" id="events-list"></div>
+    </section>
+
+    <!-- 2. 공지 -->
+    <section class="section container edit-section" id="edit-notices" aria-labelledby="edit-notices-title">
+      <div class="section-head">
+        <h2 id="edit-notices-title">공지</h2>
+      </div>
+      <p class="edit-help">제목을 누르면 펼쳐져요. 메인 화면에는 날짜가 가장 늦은 공지부터 나와요.</p>
+      <div class="edit-tools">
+        <button class="button button--quiet" type="button" data-add="notices">공지 추가</button>
+      </div>
+      <div class="edit-list" id="notices-list"></div>
+    </section>
+
+    <!-- 3. 이달의 책 -->
+    <section class="section container edit-section" id="edit-picks" aria-labelledby="edit-picks-title">
+      <div class="section-head">
+        <h2 id="edit-picks-title">이달의 책</h2>
+      </div>
+      <p class="edit-help">달을 누르면 펼쳐져요. 한 달에 한 권이고, 이번 달 책이 메인 화면에 나와요.</p>
+      <div class="edit-tools">
+        <button class="button button--quiet" type="button" data-add="picks">이달의 책 추가</button>
+      </div>
+      <div class="edit-list" id="picks-list"></div>
+    </section>
+
+    <!-- 4. 새로 들어온 책 -->
+    <section class="section container edit-section" id="edit-newbooks" aria-labelledby="edit-newbooks-title">
+      <div class="section-head">
+        <h2 id="edit-newbooks-title">새로 들어온 책</h2>
+      </div>
+      <p class="edit-help">위에 있는 책부터 메인 화면에 나와요. 순서는 화살표 버튼으로 바꿔요.</p>
+      <div class="edit-tools">
+        <button class="button button--quiet" type="button" data-add="newBooks">책 추가</button>
+      </div>
+      <div class="edit-list" id="newbooks-list"></div>
+    </section>
+
+    <!-- 5. 이용 안내: 대출·반납 안내의 줄과 덧붙이는 글, 희망 도서 신청 글 -->
+    <section class="section container edit-section" id="edit-guide" aria-labelledby="edit-guide-title">
+      <div class="section-head">
+        <h2 id="edit-guide-title">이용 안내</h2>
+      </div>
+      <p class="edit-help">대출·반납 안내는 한 줄이 이름과 내용 한 쌍이에요.</p>
+      <div class="edit-list" id="loan-list"></div>
+      <div class="edit-tools">
+        <button class="button button--quiet" type="button" data-add="loan">줄 추가</button>
+      </div>
+      <div class="edit-item edit-fields" id="guide-texts"></div>
+    </section>
+
+    <!-- 6. 파일 받기: 고친 내용으로 data.js를 만들어요. 서가와 배치도, 책장 사진은 그대로 담겨요 -->
+    <section class="section container edit-section" id="edit-save" aria-labelledby="edit-save-title">
+      <div class="section-head">
+        <h2 id="edit-save-title">파일 받기</h2>
+      </div>
+      <div class="card edit-save">
+        <p class="edit-state" id="edit-state" role="status"></p>
+
+        <div class="edit-problems" id="edit-problems" hidden>
+          <p class="edit-problems-title" id="edit-problems-title" tabindex="-1"></p>
+          <ul class="edit-problems-list" id="edit-problems-list" role="list"></ul>
+        </div>
+
+        <div class="edit-actions">
+          <button class="button" type="button" id="edit-download">data.js 받기</button>
+          <button class="button button--quiet" type="button" id="edit-copy">파일 내용 복사</button>
+        </div>
+        <p class="small-note edit-result" id="edit-result" role="status"></p>
+
+        <details class="edit-output-box" id="edit-output-box">
+          <summary>파일 내용 보기</summary>
+          <label class="visually-hidden" for="edit-output">만든 data.js의 내용</label>
+          <textarea class="text-input text-area edit-output" id="edit-output" rows="14" readonly spellcheck="false"></textarea>
+        </details>
+
+        <h3 class="edit-steps-title">올리는 방법</h3>
+        <ol class="edit-steps">
+          <li>data.js 받기를 눌러 파일을 받아요.</li>
+          <li>사이트 파일이 있는 GitHub 저장소를 열고 Add file, Upload files를 차례로 눌러요.</li>
+          <li>받은 data.js를 끌어다 놓고 아래쪽의 초록색 버튼을 눌러요. 같은 이름의 파일이 새 파일로 바뀌어요.</li>
+          <li>사이트를 새로 고쳐서 바뀐 내용을 확인해요.</li>
+        </ol>
+        <p class="small-note">서가와 배치도, 이달의 책의 책장 사진은 여기서 바꾸지 않아요. 그 부분은 지금 그대로 파일에 담겨요.</p>
+
+        <div class="edit-reset">
+          <button class="text-button" type="button" id="edit-reset">처음 내용으로 되돌리기</button>
+          <div class="edit-reset-ask" id="edit-reset-ask" hidden>
+            <p>고친 내용을 모두 버리고 사이트의 지금 내용으로 돌아가요.</p>
+            <button class="button button--quiet" type="button" id="edit-reset-yes">되돌리기</button>
+            <button class="text-button" type="button" id="edit-reset-no">그만두기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 바닥글: 모든 페이지가 똑같아요. 운영 시간은 사이트에서 여기에만 적어요 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-name">원묵 도서관</p>
+      <dl class="footer-info">
+        <div><dt>위치</dt><dd>본관 3층</dd></div>
+        <div><dt>운영 시간</dt><dd>평일 08:30~16:30</dd></div>
+        <div><dt>문의</dt><dd>내선 123</dd></div>
+      </dl>
+    </div>
+  </footer>
+
+  <!-- data.js(내용), books.js(책 목록), main.js(함께 쓰는 도구), catalog.js(책 찾기), edit.js(이 페이지) 순서로 불러와요 -->
+  <script src="data.js"></script>
+  <script src="books.js"></script>
+  <script src="main.js"></script>
+  <script src="catalog.js"></script>
+  <script src="edit.js"></script>
+</body>
+</html>
