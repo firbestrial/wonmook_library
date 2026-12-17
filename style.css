@@ -366,8 +366,9 @@ main:focus {
   transition: transform 0.3s var(--ease-out);
 }
 
-/* 자바스크립트가 꺼져 있으면 내용을 그릴 수 없으니, 빈 섹션과 움직이지 않는 검색창 대신 안내 한 줄만 보여 줘요 */
-html:not(.js) .section,
+/* 자바스크립트가 꺼져 있으면 내용을 그릴 수 없으니, 빈 섹션과 움직이지 않는 검색창 대신 안내 한 줄만 보여 줘요.
+   내용이 html 파일에 그대로 적혀 있는 섹션(section--static)은 꺼져 있어도 보여요 */
+html:not(.js) .section:not(.section--static),
 html:not(.js) .search-form,
 html:not(.js) .choice-row,
 html:not(.js) .page-lead {
