@@ -124,7 +124,8 @@ const LIBRARY_DATA = {
 
   /* 3. 새로 들어온 책: 메인 화면에는 위에서부터 6권, 새로 들어온 책 페이지에는 모두 나와요.
         표지 그림이 생기면 cover에 경로만 적으면 돼요. 예) cover: "images/covers/almond.jpg"
-        제목이 books.js의 책과 같으면, 누를 때 그 책의 정보 페이지로 가요. */
+        제목이 books.js의 책과 같으면, 누를 때 그 책의 정보 페이지로 가요.
+        목록에 "아몬드 : 손원평 장편소설"처럼 길게 적힌 책은 "아몬드"라고만 적어도 돼요. */
   newBooks: [
     { title: "아몬드", author: "손원평", cover: "" },
     { title: "소년이 온다", author: "한강", cover: "" },
