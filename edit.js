@@ -360,7 +360,8 @@
     add(
       "  /* 3. 새로 들어온 책: 메인 화면에는 위에서부터 " + counts.books + "권, 새로 들어온 책 페이지에는 모두 나와요.",
       "        표지 그림이 생기면 cover에 경로만 적으면 돼요. 예) cover: \"images/covers/almond.jpg\"",
-      "        제목이 books.js의 책과 같으면, 누를 때 그 책의 정보 페이지로 가요. */",
+      "        제목이 books.js의 책과 같으면, 누를 때 그 책의 정보 페이지로 가요.",
+      "        목록에 \"아몬드 : 손원평 장편소설\"처럼 길게 적힌 책은 \"아몬드\"라고만 적어도 돼요. */",
       "  newBooks: ["
     );
     content.newBooks.forEach(function (book) {
@@ -602,10 +603,23 @@
 
   /* 4. 글칸과 버튼 만들기 ------------------------------------- */
 
-  // 책 목록(books.js)에 없는 제목이면 알려 주는 글
-  function titleHint(title) {
+  // 제목 칸 아래의 안내. 책 목록(books.js)에 없는 제목이면 알려 주고, 목록에는 다르게
+  // (띄어쓰기가 다르게, 또는 부제나 권 번호까지 길게) 적혀 있으면 어느 책이 열리는지 알려 줘요.
+  // 그런 책이 여럿이면 지은이에 따라 열리는 책이 달라져서 지은이도 함께 봐요
+  function titleHint(title, author) {
     if (!C || !clean(title)) return "";
-    return C.find(clean(title)) ? "" : "책 목록(books.js)에 없는 제목이에요. 누르면 책 정보를 찾지 못했다고 나와요.";
+    const book = C.find(clean(title), { author: clean(author) });
+    if (!book) return "책 목록(books.js)에 없는 제목이에요. 누르면 책 정보를 찾지 못했다고 나와요.";
+    if (book.title === clean(title)) return "";
+    return "책 목록에는 \"" + book.title + "\" 책이 있어요. 누르면 그 책이 열려요.";
+  }
+
+  // 다른 글칸의 값에 따라 달라지는 안내를 다시 적게 해요: 지은이를 고치면 제목 칸 아래의 안내가 달라져요
+  function hintAgain(id) {
+    return function () {
+      const input = byId(id);
+      if (input) input.dispatchEvent(new Event("hint"));
+    };
   }
 
   /* 이름표가 달린 글칸 하나.
@@ -613,7 +627,7 @@
      options.id    글칸의 id (없으면 항목과 이름으로 만들어요)
      options.get, options.set  값을 읽고 쓰는 곳이 item[name]이 아닐 때
      options.help  글칸 아래에 늘 보이는 도움말
-     options.hint  값에 따라 달라지는 안내를 돌려주는 함수
+     options.hint  값에 따라 달라지는 안내를 돌려주는 함수 (글칸이 "hint" 신호를 받으면 다시 적어요)
      options.after 값이 바뀐 뒤에 할 일 */
   function makeField(item, name, label, options) {
     options = options || {};
@@ -684,6 +698,7 @@
       hint.hidden = !message;
     }
     showHint();
+    if (hint) input.addEventListener("hint", showHint);
 
     const error = el("p", "field-error");
     error.id = id + "-error";
@@ -915,7 +930,9 @@
         makeField(pick, "month", "달", { kind: "month", after: fold.rename }),
         makeField(pick, "title", "제목", {
           after: fold.rename,
-          hint: titleHint,
+          hint: function (title) {
+            return titleHint(title, pick.author);
+          },
           onLeave: fillAuthor(function () {
             return pick.title;
           }, function () {
@@ -924,7 +941,7 @@
             pick.author = value;
           }, authorId),
         }),
-        makeField(pick, "author", "지은이"),
+        makeField(pick, "author", "지은이", { after: hintAgain(fieldId(pick, "title")) }),
         makeField(pick, "cover", "표지 그림 경로", { help: "비워 두면 임시 표지가 나와요. 예: images/covers/almond.jpg" })
       );
 
@@ -952,7 +969,9 @@
         }
         row.append(
           part("title", "제목", {
-            hint: titleHint,
+            hint: function (title) {
+              return titleHint(title, book.author);
+            },
             onLeave: fillAuthor(function () {
               return book.title;
             }, function () {
@@ -961,7 +980,7 @@
               book.author = value;
             }, bookAuthorId),
           }),
-          part("author", "지은이"),
+          part("author", "지은이", { after: hintAgain(fieldId(pick, base + "title")) }),
           part("reason", "추천 이유")
         );
         together.append(row);
@@ -990,7 +1009,9 @@
       const fields = el("div", "edit-fields edit-fields--book");
       fields.append(
         makeField(book, "title", "제목", {
-          hint: titleHint,
+          hint: function (title) {
+            return titleHint(title, book.author);
+          },
           onLeave: fillAuthor(function () {
             return book.title;
           }, function () {
@@ -999,7 +1020,7 @@
             book.author = value;
           }, authorId),
         }),
-        makeField(book, "author", "지은이"),
+        makeField(book, "author", "지은이", { after: hintAgain(fieldId(book, "title")) }),
         makeField(book, "cover", "표지 그림 경로")
       );
       const foot = el("div", "edit-foot");

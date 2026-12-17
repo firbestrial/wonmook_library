@@ -280,21 +280,23 @@
     return namedAuthors.get(plain(title)) || [];
   }
 
+  // 여러 책 가운데 지은이가 맞는 책들. 이름을 적힌 차례로 보다가 맞는 책이 있는 첫 이름에서 멈춰요.
+  // 어느 이름도 맞지 않으면 모두를 그대로 돌려줘요. of는 묶음의 한 칸에서 책을 꺼내는 함수예요
+  function fitting(items, names, of) {
+    for (let i = 0; i < names.length; i += 1) {
+      const fits = items.filter(function (item) {
+        return authorFits(of ? of(item) : item, names[i]);
+      });
+      if (fits.length > 0) return fits;
+    }
+    return items;
+  }
+
   // 제목이 같은 책들 가운데, 제목만으로 가리킬 때 열리는 한 권.
   // 지은이(author, 그다음은 data.js가 그 제목과 함께 적어 둔 지은이)가 맞는 책이 있으면 그 책들 가운데,
   // 없으면 모두 가운데 가장 최근에 나온 책이에요. 펴낸 해가 같거나 적혀 있지 않으면 목록에서 먼저 나오는 책
   function leadOf(group, author) {
-    const names = (author ? [author] : []).concat(authorsNamedFor(group[0].title));
-    let pool = group;
-    for (let i = 0; i < names.length; i += 1) {
-      const fits = group.filter(function (book) {
-        return authorFits(book, names[i]);
-      });
-      if (fits.length > 0) {
-        pool = fits;
-        break;
-      }
-    }
+    const pool = fitting(group, (author ? [author] : []).concat(authorsNamedFor(group[0].title)));
     let lead = pool[0];
     pool.forEach(function (book) {
       if ((Number(book.year) || 0) > (Number(lead.year) || 0)) lead = book;
@@ -302,21 +304,220 @@
     return lead;
   }
 
-  // 제목으로 책 한 권 찾기. 제목이 같은 책이 여럿이면 청구기호(which.callNumber)나
-  // 몇 번째인지(which.number, 1부터)로 골라요. 둘 다 없거나 맞는 것이 없으면
-  // 지은이(which.author)를 보고 위의 leadOf가 한 권을 골라요
+  /* 목록에 길게 적힌 제목의 짧은 이름.
+     도서관의 목록은 제목을 "아몬드 : 손원평 장편소설", "코스모스 = Cosmos", "데미안 [큰글자도서]",
+     "(만화로 보는) 그리스 로마 신화. 2, 영웅 이야기"처럼 길게 적을 때가 많아요.
+     data.js에 "아몬드"라고만 적어도 그 책을 찾을 수 있게, 긴 제목에서 짧은 이름을 뽑아요.
+       1. 괄호로 묶은 말은 빼요. 맨 앞의 괄호는 괄호만 벗긴 이름도 따로 만들어요.
+          괄호 안에 권 번호만 있으면("(상)", "(2)") 3의 권 번호로 읽어요
+       2. 부제가 시작되는 곳에서 잘라요: 쌍점, 그리고 앞뒤를 띄어 쓴 = / ; -
+       3. 권 번호를 떼요: 끝에 붙은 " 1", ". 2", " 3권", " 제4권", " v.5", " 상"과 ". 1, 권 제목"
+     권 번호는 따로 적어 둬요. 짧은 이름이 같은 책이 여럿이면 권 번호가 가장 낮은 책을 고르려고요 */
+
+  const BRACKETED = /\([^()]*\)|\[[^[\]]*\]|（[^（）]*）/g;
+  const BRACKET_FIRST = /^(?:\(([^()]*)\)|\[([^[\]]*)\]|（([^（）]*)）)/;
+  // 앞뒤를 띄어 썼을 때만 부제의 시작으로 보는 부호: = / ; 그리고 줄표 세 가지(-, 조금 긴 것, 긴 것)
+  const SPACED_MARKS = "=/;-" + String.fromCharCode(0x2013, 0x2014);
+  // 숫자로 적은 권 번호: 1, 제1권, 2부, 卷3, v.4, vol. 5
+  const NUMBERED = "(?:(?:제|卷)\\s*)?(\\d{1,3})\\s*(?:권|부|편|집)?|v(?:ol)?\\.?\\s*(\\d{1,3})";
+  // 제목 끝의 권 번호. 상, 중, 하는 마침표나 쉼표 뒤에 있을 때 권 번호로 보고,
+  // 띄어 쓰기만 했을 때는 상과 하만 봐요 ("지금은 수업 중" 같은 제목이 많아서요)
+  const VOLUME_LAST = new RegExp("(?:[\\s.,]+(?:" + NUMBERED + ")|\\s*[.,]\\s*([상중하上中下])|\\s+([상하上中下]))[\\s.]*$", "i");
+  // 권 번호 뒤에 쉼표와 권 제목이 이어질 때: "먼나라 이웃나라. 1, 네덜란드"
+  const VOLUME_THEN_PART = new RegExp("(?:[\\s.]+(?:" + NUMBERED + ")|\\s*\\.\\s*([상중하上中下]))\\s*,\\s", "i");
+
+  function volumeIn(match) {
+    if (match[1] || match[2]) return Number(match[1] || match[2]);
+    return "상중하上中下".indexOf(match[3] || match[4]) % 3 + 1;
+  }
+
+  // 괄호로 묶은 말을 뺀 글. 겹친 괄호는 안쪽부터 빼요.
+  // volumes가 참이면 권 번호만 든 괄호는 괄호만 벗겨서 권 번호로 남겨요: "수학의 정석(상)" → "수학의 정석. 상"
+  function withoutBrackets(text, volumes) {
+    let rest = text;
+    for (let turn = 0; turn < 3; turn += 1) {
+      const next = rest.replace(BRACKETED, function (bracket) {
+        const inside = bracket.slice(1, -1).trim();
+        return volumes && onlyVolume(inside) ? ". " + inside + " " : " ";
+      });
+      if (next === rest) break;
+      rest = next;
+    }
+    return rest.replace(/\s+/g, " ").trim();
+  }
+
+  // 부제가 시작되는 곳 앞까지. "3:10 투 유마"처럼 숫자 사이에 있는 쌍점은 시각이라서 자르지 않아요
+  function beforeSubtitle(text) {
+    for (let i = 1; i < text.length; i += 1) {
+      const mark = text.charAt(i);
+      const before = text.charAt(i - 1);
+      const after = text.charAt(i + 1);
+      const colon = (mark === ":" || mark === "：") && !(/\d/.test(before) && /\d/.test(after));
+      const spaced = SPACED_MARKS.indexOf(mark) !== -1 && /\s/.test(before) && (after === "" || /\s/.test(after));
+      if (colon || spaced) return text.slice(0, i).trim() || text;
+    }
+    return text;
+  }
+
+  // 글 끝의 권 번호를 하나씩 떼어 본 것들: "토지 1부 2권" → [{ text: "토지 1부", volume: 2 }, { text: "토지", volume: 1002 }].
+  // 번호가 겹쳐 있으면 앞의 번호가 큰 자리가 돼요. 번호가 없으면 빈 목록이에요.
+  // 번호 뒤에 권 제목이 있으면 그것부터 떼요: "태백산맥. 2, 한의 모닥불" → [{ text: "태백산맥", volume: 2 }]
+  function volumeCuts(text) {
+    const cuts = [];
+    let rest = text;
+    let volume = 0;
+    let scale = 1;
+    const part = VOLUME_THEN_PART.exec(rest);
+    if (part && part.index > 0) {
+      volume = volumeIn(part);
+      scale = 1000;
+      rest = rest.slice(0, part.index);
+      cuts.push({ text: rest, volume: volume });
+    }
+    for (let turn = 0; turn < 3; turn += 1) {
+      const last = VOLUME_LAST.exec(rest);
+      if (!last || last.index === 0) break;
+      volume += volumeIn(last) * scale;
+      scale *= 1000;
+      rest = rest.slice(0, last.index);
+      cuts.push({ text: rest, volume: volume });
+    }
+    return cuts;
+  }
+
+  // 괄호 안이 통째로 권 번호인지: "상", "2", "제3권", "1부 2권".
+  // 마침표 뒤에 놓고 권 번호를 떼어 봐서, 남는 것이 없으면 그래요
+  function onlyVolume(inside) {
+    const cuts = volumeCuts("가. " + inside);
+    return cuts.length > 0 && cuts[cuts.length - 1].text === "가";
+  }
+
+  // 짧은 이름을 뽑을 글들: 괄호로 묶은 말을 뺀 제목, 그리고 맨 앞의 괄호만 벗긴 제목.
+  // "(만화로 보는) 그리스 로마 신화" → ["그리스 로마 신화", "만화로 보는 그리스 로마 신화"]
+  // 권 번호만 든 괄호가 있으면 그 번호를 남긴 글이 먼저예요: "수학의 정석(상)" → ["수학의 정석. 상", "수학의 정석"]
+  const HAS_BRACKET = /[(\[（]/;
+
+  function titleTexts(title) {
+    if (!HAS_BRACKET.test(title)) return [title];
+    const texts = [];
+    const first = BRACKET_FIRST.exec(title);
+    const inside = first ? (first[1] || first[2] || first[3] || "").trim() : "";
+    const after = first ? title.slice(first[0].length) : "";
+    [true, false].forEach(function (volumes) {
+      const bare = withoutBrackets(title, volumes);
+      const rest = inside ? withoutBrackets(after, volumes) : "";
+      if (bare && texts.indexOf(bare) === -1) texts.push(bare);
+      if (rest && texts.indexOf(inside + " " + rest) === -1) texts.push(inside + " " + rest);
+    });
+    return texts;
+  }
+
+  // 제목 하나의 짧은 이름들: [{ name: 띄어쓰기와 문장 부호를 뺀 이름, volume: 권 번호 }].
+  // 다듬어도 달라지지 않은 글은 다시 보지 않아요
+  function shortNames(title) {
+    const names = [];
+    const seen = [title];
+    let whole = null;
+    const add = function (text, volume) {
+      if (!text || seen.indexOf(text) !== -1) return;
+      seen.push(text);
+      if (whole === null) whole = plain(title);
+      const name = plain(text);
+      const known = names.some(function (other) {
+        return other.name === name;
+      });
+      if (name && name !== whole && !known) names.push({ name: name, volume: volume });
+    };
+
+    titleTexts(title).forEach(function (text) {
+      const head = beforeSubtitle(text);
+      const tail = volumeCuts(text);          // 제목 맨 끝의 권 번호: "신과 함께 : 저승편 1"의 1
+      add(text, 0);
+      tail.forEach(function (cut) {
+        add(cut.text, cut.volume);
+      });
+      if (head === text) return;
+      add(head, tail.length > 0 ? tail[tail.length - 1].volume : 0);
+      volumeCuts(head).forEach(function (cut) {   // 부제 앞에 있는 권 번호: "태백산맥 1 : 한의 모닥불"의 1
+        add(cut.text, cut.volume);
+      });
+    });
+    return names;
+  }
+
+  // 그 짧은 이름으로 부를 수 있는 책들(목록에 적힌 차례)과 권 번호: [{ book, volume }].
+  // 짧은 이름은 늘 제목의 앞부분이라서, 제목이 그 이름으로 시작하는 책만 자세히 봐요.
+  // 괄호가 든 제목은 괄호를 다듬은 글로 견줘야 해서, 그 글을 처음 쓸 때 한 번만 만들어 둬요
+  let bracketTexts = null;
+
+  function shortGroupOf(name) {
+    if (!bracketTexts) {
+      bracketTexts = books.map(function (book) {
+        return HAS_BRACKET.test(book.title) ? titleTexts(book.title).map(plain) : null;
+      });
+    }
+    const found = [];
+    books.forEach(function (book, index) {
+      const texts = bracketTexts[index];
+      const starts = texts ? texts.some(function (text) {
+        return text.startsWith(name);
+      }) : book.plainTitle.startsWith(name);
+      if (!starts) return;
+      shortNames(book.title).forEach(function (short) {
+        if (short.name === name) found.push({ book: book, volume: short.volume });
+      });
+    });
+    return found;
+  }
+
+  // 짧은 이름이 같은 책들 가운데 한 권. 지은이가 맞는 책이 있으면 그 책들 가운데 골라요.
+  // 권 번호가 없는 책이 먼저이고(여럿이면 가장 최근에 나온 책), 그다음은 권 번호가 가장 낮은 책이에요.
+  // 그래도 같으면 목록에서 먼저 나오는 책
+  function leadByShortName(found, names) {
+    const pool = fitting(found, names, function (item) {
+      return item.book;
+    });
+    let lead = pool[0];
+    pool.forEach(function (item) {
+      const newer = (Number(item.book.year) || 0) > (Number(lead.book.year) || 0);
+      if (item.volume < lead.volume || (item.volume === 0 && lead.volume === 0 && newer)) lead = item;
+    });
+    return lead.book;
+  }
+
+  // 제목으로 책 한 권 찾기. 차례대로 찾고, 찾으면 거기서 멈춰요.
+  //   1. 제목이 똑같은 책
+  //   2. 띄어쓰기나 문장 부호만 다르게 적힌 책
+  //   3. 목록에는 부제나 권 번호까지 길게 적혀 있는 책 (위의 짧은 이름이 같은 책)
+  //   4. 권 번호를 다르게 적은 책: "태백산맥 2권"으로 "태백산맥. 2, 한의 모닥불"을 찾아요
+  // 찾은 책이 여럿이면 청구기호(which.callNumber)나 몇 번째인지(which.number, 1부터)로 골라요.
+  // 둘 다 없거나 맞는 것이 없으면 지은이(which.author)를 보고 한 권을 골라요
   function find(title, which) {
     const wanted = plain(title);
     if (!wanted) return null;
     let group = groupOf(String(title));
     if (group.length === 0) {
-      // 띄어쓰기나 문장 부호가 다르게 적힌 제목
       for (let i = 0; i < books.length; i += 1) {
         if (books[i].plainTitle === wanted) {
           group = groupOf(books[i].title);
           break;
         }
       }
+    }
+    // 1이나 2로 찾은 책이 한 권이라도 있으면 짧은 이름으로는 찾지 않아요
+    let short = group.length === 0 ? shortGroupOf(wanted) : null;
+    if (short && short.length === 0) {
+      const asked = volumeCuts(String(title).trim());
+      for (let i = 0; i < asked.length && short.length === 0; i += 1) {
+        short = shortGroupOf(plain(asked[i].text)).filter(function (item) {
+          return item.volume === asked[i].volume;
+        });
+      }
+    }
+    if (short) {
+      group = short.map(function (item) {
+        return item.book;
+      });
     }
     if (group.length === 0) return null;
     if (group.length === 1) return group[0];
@@ -329,7 +530,10 @@
     }
     const number = which && /^\d+$/.test(String(which.number || "")) ? Number(which.number) : 0;
     if (number >= 1 && number <= group.length) return group[number - 1];
-    return leadOf(group, which && which.author);
+
+    const author = which && which.author;
+    if (short) return leadByShortName(short, (author ? [author] : []).concat(authorsNamedFor(title)));
+    return leadOf(group, author);
   }
 
   // 새로 들어온 책(data.js의 newBooks)은 새 책 서가에 있어요. 제목이 같은 책이 여럿이어도
