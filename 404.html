@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>찾는 페이지가 없어요 | 원묵 도서관</title>
+  <meta name="description" content="주소가 바뀌었거나 잘못 적혔을 때 나오는 안내예요.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F3F4F6">
+  <meta name="color-scheme" content="light dark">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
+
+  <!-- 글꼴: Pretendard -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+  <!-- 이 페이지는 사이트에 없는 주소 어디에서나 나와요. 그 주소가 폴더 안쪽이면(예: /없는/주소)
+       style.css 같은 파일을 그 폴더에서 찾다가 못 찾아요. 그럴 때는 한 폴더씩 위로 올라가며
+       사이트가 있는 폴더를 찾아서, 파일을 거기서 다시 불러오고 링크도 그 폴더 기준으로 고쳐요. -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var folder = location.pathname.replace(/[^/]*$/, "");   // 지금 주소의 폴더: "/없는/"
+      var covered = false;                                     // 화면을 가린 적이 있는지
+
+      function show() {
+        root.style.visibility = "";
+      }
+
+      // 파일 하나를 지금 찾은 폴더에서 불러와요. 다 불러왔거나 못 불러왔으면 done을 불러요
+      function load(file, done) {
+        var css = /\.css$/.test(file);
+        var node = document.createElement(css ? "link" : "script");
+        if (css) { node.rel = "stylesheet"; node.href = folder + file; }
+        else { node.async = false; node.src = folder + file; }
+        node.onload = node.onerror = done || null;
+        document.head.appendChild(node);
+      }
+
+      // 사이트가 있는 폴더를 찾았을 때
+      function found() {
+        // 화면을 그리는 데 필요한 파일부터 불러오고, 다 오면 가려 둔 화면을 보여 줘요
+        var first = ["pages.css","prefs.js"];
+        var left = first.length;
+        first.forEach(function (file) {
+          load(file, function () {
+            left -= 1;
+            if (left === 0) show();
+          });
+        });
+
+        // 페이지를 끝까지 읽은 뒤에 나머지 파일을 불러오고, 링크를 그 폴더 기준으로 고쳐요
+        var rest = function () {
+          ["main.js"].forEach(function (file) { load(file); });
+          var links = document.querySelectorAll("a[href]");
+          for (var i = 0; i < links.length; i += 1) {
+            var href = links[i].getAttribute("href");
+            // "#main" 같은 페이지 안 링크와 주소 전체가 적힌 링크는 그대로 둬요
+            if (!/^(#|\/|[a-z][a-z0-9+.-]*:)/i.test(href)) links[i].setAttribute("href", folder + href);
+          }
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", rest);
+        else rest();
+      }
+
+      // style.css를 불러오지 못했을 때 불려요: 한 폴더 위에서 다시 찾아요
+      window.libraryLookUp = function (link) {
+        if (folder === "/" || folder === "") {                 // 더 올라갈 곳이 없으면 그만둬요
+          show();
+          return;
+        }
+        if (!covered) {
+          covered = true;
+          root.style.visibility = "hidden";                    // 찾는 동안 꾸밈없는 화면이 비치지 않게 가려 둬요
+          setTimeout(show, 3000);                              // 3초가 지나도 못 찾으면 그대로 보여 줘요
+        }
+        folder = folder.replace(/[^/]*\/$/, "");               // 끝의 폴더 하나를 떼요. "/없는/주소/"는 "/없는/"이 돼요
+        var next = document.createElement("link");
+        next.rel = "stylesheet";
+        next.href = folder + "style.css";
+        next.onload = found;
+        next.onerror = function () { window.libraryLookUp(next); };
+        link.parentNode.replaceChild(next, link);
+      };
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" onerror="libraryLookUp(this)">
+  <link rel="stylesheet" href="pages.css">
+
+  <!-- 저장해 둔 화면 설정(어두운 화면, 글자 크기, 움직임 줄이기)을 화면이 그려지기 전에 적용해요 -->
+  <script src="prefs.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <!-- 상단 바: 모든 페이지가 똑같아요. 메뉴를 고치면 모든 html 파일에서 같이 고쳐야 해요 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">원묵 도서관</a>
+
+      <!-- 휴대폰에서만 보이는 메뉴 버튼. 버튼 바로 다음에 메뉴가 와야 키보드로 이어서 갈 수 있어요 -->
+      <button class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기">
+        <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="주 메뉴">
+        <ul role="list">
+          <li><a href="search.html">자료 검색</a></li>
+          <li><a href="picks.html">이달의 책</a></li>
+          <li><a href="events.html">행사</a></li>
+          <li><a href="guide.html">이용 안내</a></li>
+          <li><a href="notices.html">공지</a></li>
+        </ul>
+      </nav>
+
+      <a class="icon-button settings-link" href="settings.html" aria-label="설정">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M3 6h7M16 6h1M3 14h1M10 14h7"/>
+          <circle cx="13" cy="6" r="2.4"/>
+          <circle cx="7" cy="14" r="2.4"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" data-page="missing">
+
+    <!-- 제목 -->
+    <section class="page-head container">
+      <h1>찾는 페이지가 없어요</h1>
+    </section>
+
+    <!-- 안내 한 줄과 메인 화면으로 가는 링크 하나. 다른 곳은 위의 메뉴로 가요.
+         내용이 여기 그대로 적혀 있어서(section--static) 자바스크립트가 꺼져 있어도 보여요 -->
+    <section class="section section--static container" aria-label="안내">
+      <div class="card empty">
+        <p>주소가 바뀌었거나 잘못 적힌 것 같아요.</p>
+        <a class="text-link text-link--line" href="index.html">메인 화면으로 가기</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 바닥글: 모든 페이지가 똑같아요. 운영 시간은 사이트에서 여기에만 적어요 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-name">원묵 도서관</p>
+      <dl class="footer-info">
+        <div><dt>위치</dt><dd>본관 3층</dd></div>
+        <div><dt>운영 시간</dt><dd>평일 08:30~16:30</dd></div>
+        <div><dt>문의</dt><dd>내선 123</dd></div>
+      </dl>
+    </div>
+  </footer>
+
+  <!-- main.js(휴대폰 메뉴)만 불러와요 -->
+  <script src="main.js"></script>
+</body>
+</html>
