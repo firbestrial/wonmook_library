@@ -110,7 +110,7 @@
         <!-- 4. 검색 기본값: 자료 검색을 열 때의 처음 상태 -->
         <div class="card setting" role="group" aria-labelledby="search-pref-title">
           <h2 id="search-pref-title">검색 기본값</h2>
-          <p class="setting-help" id="search-pref-help">자료 검색을 열 때 처음 찾는 곳과 보여 줄 책을 정해요.</p>
+          <p class="setting-help" id="search-pref-help">자료 검색을 열 때 처음 찾는 곳<span class="needs-status">과 보여 줄 책</span>을 정해요.</p>
           <div class="segmented" role="radiogroup" aria-label="처음 찾는 곳">
             <label><input type="radio" name="searchScope" value="all"><span>전체</span></label>
             <label><input type="radio" name="searchScope" value="title"><span>제목</span></label>
@@ -118,7 +118,8 @@
             <label><input type="radio" name="searchScope" value="publisher"><span>출판사</span></label>
             <label><input type="radio" name="searchScope" value="subject"><span>주제</span></label>
           </div>
-          <label class="check"><input type="checkbox" name="availableOnly"> 대출 가능한 책만 보기</label>
+          <!-- needs-status: 책 목록에 대출 상태가 없으면 쓸 데가 없어서 감춰요 (prefs.js와 style.css) -->
+          <label class="check needs-status"><input type="checkbox" name="availableOnly"> 대출 가능한 책만 보기</label>
         </div>
 
         <!-- 5. 최근에 찾은 말 -->

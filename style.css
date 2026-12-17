@@ -154,6 +154,12 @@ img {
   display: none !important;
 }
 
+/* 책 목록에 대출 상태가 없으면 "대출 가능한 책만 보기"처럼 쓸 데가 없는 칸을 감춰요.
+   prefs.js가 화면이 그려지기 전에 <html>에 표시해 둬요 */
+:root[data-list-status="none"] .needs-status {
+  display: none;
+}
+
 /* 키보드로 옮겨 다닐 때 지금 위치를 파란 테두리로 보여 줘요 */
 :focus-visible {
   outline: 2px solid var(--accent);
