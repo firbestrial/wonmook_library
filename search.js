@@ -7,7 +7,7 @@
    차례
     0. 준비
     1. 자료 검색 (search.html?q=찾는 말) 과 자동 완성
-    2. 책 정보 (book.html?t=책 제목)
+    2. 책 정보 (book.html?t=책 제목. 제목이 같은 책이 여럿이면 &c=청구기호 나 &n=몇 번째)
    ============================================================ */
 
 (function () {
@@ -31,10 +31,69 @@
   }
 
 
+  // 출판사와 펴낸 해: "창비 · 2017년". 제목이 같은 책을 구별할 때 써요. 둘 다 없으면 빈 글
+  function editionOf(book) {
+    return [book.publisher, book.year ? book.year + "년" : ""].filter(Boolean).join(" · ");
+  }
+
+  // 책 한 권을 목록의 한 줄로: 작은 표지, 제목(링크), 지은이, 청구기호와 서가, 대출 상태.
+  // 검색 결과와 책 정보의 "제목이 같은 다른 책"이 함께 써요.
+  //   level  제목을 담는 태그 ("h2", "h3")
+  //   name   제목 대신 보여 줄 글. 제목이 같은 책끼리 늘어놓을 때 출판사와 펴낸 해로 구별해 줘요
+  function makeBookRow(book, level, name) {
+    const row = el("li", "result");
+    const cover = L.makeCover(book);
+    cover.classList.add("cover--mini");
+
+    const text = el("div", "result-text");
+    const title = el(level || "h2", "result-title");
+    // 제목 링크 하나가 줄 전체를 덮어요 (style.css의 .row-link::after)
+    const link = el("a", "row-link");
+    link.href = C.linkFor(book);
+    if (name) {
+      // 눈에는 구별하는 글만 보이지만 화면 낭독기는 제목부터 읽어요
+      link.append(el("span", "visually-hidden", book.title + ", "), name);
+    } else {
+      link.textContent = book.title;
+    }
+    title.append(link);
+
+    // 지은이, 청구기호, 서가, 대출 상태는 목록에 적혀 있을 때만 보여 줘요
+    const meta = el("p", "result-meta");
+    const callNumber = C.callNumberLabel(book, true);
+    if (callNumber) meta.append(callNumber);
+    if (book.shelfName) meta.append(el("span", null, book.shelfName));
+
+    // 제목이 같은 책이 목록에 또 있으면 지은이 옆에 출판사와 펴낸 해도 적어서 어느 책인지 알 수 있게 해요
+    const shared = !name && C.sameTitle(book).length > 1;
+    const who = [book.author, shared ? editionOf(book) : ""].filter(Boolean).join(" · ");
+
+    text.append(title);
+    if (who) text.append(el("p", "result-author", who));
+    if (meta.firstChild) text.append(meta);
+    row.append(cover, text);
+    const badge = C.statusBadge(book);
+    if (badge) row.append(badge);
+    return row;
+  }
+
+
   /* 1. 자료 검색 -----------------------------------------------
      찾는 말이 제목, 지은이, 주제 가운데 하나에 들어 있는 책을 보여 줘요.
      결과는 찾는 곳, 분류, 정렬, 대출 가능한 책만 보기로 좁힐 수 있어요.
-     지금 상태는 주소에 담겨요: search.html?q=시&in=title&kdc=8&sort=new&free=1 */
+     지금 상태는 주소에 담겨요: search.html?q=시&in=title&kdc=8&sort=new&free=1
+
+     결과가 많으면 한 번에 다 그리지 않아요. 앞의 PORTION권을 먼저 보여 주고,
+     더 보기를 누를 때마다 PORTION권씩 이어서 보여 줘요. 남은 책이 SPARE권 이하면 마저 보여 줘요. */
+
+  const PORTION = 30;
+  const SPARE = 10;
+
+  // 지금 shown권을 보고 있을 때, 다음에는 몇 권까지 보여 줄지
+  function nextCount(shown, total) {
+    const next = shown + PORTION;
+    return total - next <= SPARE ? total : next;
+  }
 
   function setUpSearchPage() {
     const form = document.querySelector(".search-form");
@@ -48,6 +107,9 @@
     const sortBox = document.getElementById("search-sort");
     const filters = document.querySelector(".result-filters");
     const note = document.getElementById("sample-note");
+    const moreBox = document.getElementById("result-more");
+    const moreNote = document.getElementById("result-more-note");
+    const moreButton = document.getElementById("result-more-button");
     if (!form || !input || !section || !count || !list || !onlyFree || !scopeBox || !classBox || !sortBox) return;
 
     const P = window.LibraryPrefs;
@@ -115,33 +177,6 @@
       box.parentNode.classList.toggle("is-set", isSet);
     }
 
-    function makeResult(book) {
-      const row = el("li", "result");
-      const cover = L.makeCover(book);
-      cover.classList.add("cover--mini");
-
-      const text = el("div", "result-text");
-      const title = el("h2", "result-title");
-      // 제목 링크 하나가 줄 전체를 덮어요 (style.css의 .row-link::after)
-      const link = el("a", "row-link", book.title);
-      link.href = L.bookLink(book.title);
-      title.append(link);
-
-      // 지은이, 청구기호, 서가, 대출 상태는 목록에 적혀 있을 때만 보여 줘요
-      const meta = el("p", "result-meta");
-      const callNumber = C.callNumberLabel(book, true);
-      if (callNumber) meta.append(callNumber);
-      if (book.shelfName) meta.append(el("span", null, book.shelfName));
-
-      text.append(title);
-      if (book.author) text.append(el("p", "result-author", book.author));
-      if (meta.firstChild) text.append(meta);
-      row.append(cover, text);
-      const badge = C.statusBadge(book);
-      if (badge) row.append(badge);
-      return row;
-    }
-
     // 결과가 없을 때의 안내
     function makeEmpty() {
       const row = el("li", "result-none empty");
@@ -184,7 +219,7 @@
           // 제목과 지은이를 한 링크로 묶어서 누르는 자리를 넓혀요
           const item = el("li");
           const link = el("a", "near-link");
-          link.href = L.bookLink(book.title);
+          link.href = C.linkFor(book);
           link.append(el("span", "near-book", book.title), " ", el("span", "near-author", book.author));
           item.append(link);
           nearList.append(item);
@@ -221,9 +256,59 @@
       });
     }
 
+    let found = [];            // 지금 찾은 책들
+    let shown = 0;             // 그 가운데 화면에 그린 수
+
+    // 찾은 책을 upTo권까지 그려요. 이미 그린 줄은 그대로 두고 뒤에 이어 붙여요
+    function drawUpTo(upTo) {
+      for (let i = shown; i < upTo && i < found.length; i += 1) list.append(makeBookRow(found[i], "h2"));
+      shown = Math.min(Math.max(shown, upTo), found.length);
+      if (moreBox && moreNote) {
+        moreBox.hidden = shown >= found.length;
+        moreNote.textContent = found.length + "권 가운데 " + shown + "권을 보고 있어요.";
+      }
+    }
+
+    // 몇 권까지 보고 있었는지를 방문 기록에 적어 둬요. 책 정보를 보고 뒤로 돌아오면 보던 데까지 다시 그려요
+    function rememberShown() {
+      try {
+        window.history.replaceState({ shown: shown }, "", window.location.href);
+      } catch (error) {
+        /* 적어 둘 수 없는 곳에서는 돌아왔을 때 앞부분만 보여요 */
+      }
+    }
+
+    function rememberedShown() {
+      try {
+        const kept = window.history.state && window.history.state.shown;
+        return typeof kept === "number" && kept > 0 ? Math.floor(kept) : 0;
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    if (moreButton) {
+      moreButton.addEventListener("click", function () {
+        const first = shown;
+        drawUpTo(nextCount(shown, found.length));
+        rememberShown();
+        // 새로 나온 첫 책으로 초점을 옮겨서, 키보드로도 이어서 볼 수 있게 해요.
+        // 화면은 그대로 두고, 그 책이 화면 밖에 걸쳐 있을 때만 보이는 데까지 움직여요
+        const row = list.children[first];
+        const link = row ? row.querySelector("a") : null;
+        if (!link) return;
+        link.focus({ preventScroll: true });
+        const box = row.getBoundingClientRect();
+        if (box.top < 0 || box.bottom > window.innerHeight) row.scrollIntoView({ block: "nearest" });
+      });
+    }
+
     function show() {
       input.value = state.q;
       list.textContent = "";
+      found = [];
+      shown = 0;
+      if (moreBox) moreBox.hidden = true;
       scopeBox.value = state.scope;
       sortBox.value = state.sort;
       onlyFree.checked = state.free;
@@ -239,7 +324,7 @@
       }
 
       fillClasses(C.countByClass(state.q, { availableOnly: state.free, scope: state.scope }));
-      const found = C.search(state.q, { availableOnly: state.free, scope: state.scope, kdc: state.kdc, sort: state.sort });
+      found = C.search(state.q, { availableOnly: state.free, scope: state.scope, kdc: state.kdc, sort: state.sort });
       section.hidden = false;
       count.textContent = "'" + state.q + "' 검색 결과 " + found.length + "권";
       // 조건을 다 풀어도 없는 말이면 좁히는 칸은 쓸 데가 없으니 감춰요
@@ -249,9 +334,8 @@
         list.append(makeEmpty());
         return;
       }
-      found.forEach(function (book) {
-        list.append(makeResult(book));
-      });
+      // 처음에는 앞부분만. 더 보기로 늘려 둔 채 돌아왔으면 그만큼 다시 그려요
+      drawUpTo(Math.max(nextCount(0, found.length), rememberedShown()));
     }
 
     // 상태가 바뀌면 주소를 고치고 다시 그려요. 새로 찾을 때만 뒤로 가기에 남겨요
@@ -469,7 +553,7 @@
     others.forEach(function (other) {
       const item = el("li", "book reveal-item");
       const link = el("a", "book-link");
-      link.href = L.bookLink(other.title);
+      link.href = C.linkFor(other);
       const title = el("p", "book-title", other.title);
       // 지은이는 눈에 보이지 않지만 화면 낭독기는 읽어 줘요
       if (other.author) title.append(el("span", "visually-hidden", ", " + other.author));
@@ -481,12 +565,38 @@
     L.refreshScrollers();
   }
 
+  // 제목이 같은 다른 책: 출판사나 판이 다른 같은 제목의 책이 목록에 따로 있을 때만 보여 줘요.
+  // 제목은 모두 같으니까 줄마다 출판사와 펴낸 해를 앞세워서 구별해요.
+  // TWIN_ROWS권까지만 보여 주고, 더 있으면 "모두 보기"가 그 제목으로 찾은 검색 결과로 이어져요
+  const TWIN_ROWS = 10;
+
+  function renderTwins(book) {
+    const section = document.getElementById("twin-books");
+    const list = document.getElementById("twin-list");
+    const more = document.getElementById("twin-more");
+    if (!section || !list) return;
+
+    const group = C.sameTitle(book);
+    let drawn = 0;
+    group.forEach(function (other, index) {
+      if (other === book || drawn >= TWIN_ROWS) return;
+      // 출판사도 펴낸 해도 적혀 있지 않으면 목록에서 몇 번째 책인지로 불러요
+      list.append(makeBookRow(other, "h3", editionOf(other) || "같은 제목의 책 " + (index + 1)));
+      drawn += 1;
+    });
+    if (more) {
+      more.href = "search.html?q=" + encodeURIComponent(book.title) + "&in=title";
+      more.hidden = group.length - 1 <= TWIN_ROWS;
+    }
+    section.hidden = group.length < 2;
+  }
+
   function renderBookPage() {
     const box = document.getElementById("book-detail");
     if (!box) return;
 
     const wanted = readParam("t");
-    const book = C.find(wanted);
+    const book = C.find(wanted, { callNumber: readParam("c"), number: readParam("n") });
 
     // 목록에 없는 책이면 안내만 보여 줘요
     if (!book) {
@@ -554,6 +664,7 @@
     card.append(coverBox, text);
     box.append(card);
 
+    renderTwins(book);
     renderSameSubject(book);
   }
 

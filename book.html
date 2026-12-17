@@ -59,9 +59,20 @@
       <p class="container noscript">자바스크립트가 꺼져 있어서 내용을 보여 드리지 못했어요.</p>
     </noscript>
 
-    <!-- 책 한 권의 정보: 주소가 book.html?t=책 제목 이면 search.js가 그 책을 찾아 그려요 -->
+    <!-- 책 한 권의 정보: 주소가 book.html?t=책 제목 이면 search.js가 그 책을 찾아 그려요.
+         제목이 같은 책이 여럿이면 주소 뒤에 청구기호(&c=)나 몇 번째 책인지(&n=)가 붙어요 -->
     <section class="section container page-first" aria-label="책 정보">
       <div id="book-detail"></div>
+    </section>
+
+    <!-- 제목이 같은 다른 책: 출판사나 판이 다른 같은 제목의 책이 목록에 따로 있을 때만 보여요.
+         열 권까지 보여 주고, 더 있을 때만 모두 보기가 나와서 그 제목으로 찾은 검색 결과로 가요 -->
+    <section class="section container" id="twin-books" aria-labelledby="twin-title" hidden>
+      <div class="section-head">
+        <h2 id="twin-title">제목이 같은 다른 책</h2>
+        <a class="more" id="twin-more" href="search.html" hidden>모두 보기 <span class="arrow" aria-hidden="true">›</span></a>
+      </div>
+      <ul class="card result-list" id="twin-list" role="list"></ul>
     </section>
 
     <!-- 비슷한 주제의 책: 분류 번호가 가까운 책을 여섯 권까지. 책을 찾았을 때만 보여요.

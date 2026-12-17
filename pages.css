@@ -644,6 +644,23 @@ details[open] .notice-chevron {
   border-radius: 8px;
 }
 
+/* 결과가 많을 때: 몇 권을 보고 있는지와, 나머지를 이어서 보여 주는 버튼 */
+.result-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.result-more .small-note {
+  margin: 0;
+}
+
+.result-more .button {
+  min-width: min(100%, 220px);
+}
+
 
 /* 7. 책 정보 ------------------------------------------------- */
 .book-detail {

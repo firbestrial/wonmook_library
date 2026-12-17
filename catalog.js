@@ -9,7 +9,7 @@
 
    차례
     1. 책 한 권 정리하기 (청구기호, 서가, 대출 상태)
-    2. 책 찾기 (검색, 좁히기, 정렬)
+    2. 책 찾기 (제목이 같은 책 가리기, 검색, 좁히기, 정렬)
     3. 자동 완성과 비슷한 책
     4. 화면에 쓰는 조각 (상태 배지, 청구기호 라벨)
    ============================================================ */
@@ -19,11 +19,11 @@
 
   const L = window.Library;
   const data = L.data;
-  const rawBooks = typeof LIBRARY_BOOKS !== "undefined" && Array.isArray(LIBRARY_BOOKS) ? LIBRARY_BOOKS : [];
-  const shelves = [].concat(data.shelves || []);
-  const newTitles = (data.newBooks || []).map(function (book) {
-    return book.title;
+  // 목록에 책이 아닌 것(null, 쉼표만 있는 빈 자리, 제목이 없는 줄)이 끼어 있으면 빼요
+  const rawBooks = (typeof LIBRARY_BOOKS !== "undefined" && Array.isArray(LIBRARY_BOOKS) ? LIBRARY_BOOKS : []).filter(function (book) {
+    return Boolean(book) && typeof book === "object" && String(book.title || "").trim() !== "";
   });
+  const shelves = [].concat(data.shelves || []);
 
   // "2026-12-24"나 "2026.12.24", "2026/12/24"로 적은 날짜 읽기. 날짜가 아니면 null
   function readDay(text) {
@@ -78,19 +78,15 @@
     return author.charAt(0).toUpperCase() + (10 + (sum % 90)) + firstSound(book.title);
   }
 
-  // 분류 번호를 보고 서가를 정해요. 새로 들어온 책은 새 책 서가에 있어요
+  // 분류 번호를 보고 서가를 정해요. 새로 들어온 책을 새 책 서가로 옮기는 일은 아래 2에서 해요
+  // (제목이 같은 책이 여럿이면 그중 어느 책이 새 책인지 가려야 해서요)
   function shelfFor(book) {
-    const isNew = newTitles.indexOf(book.title) !== -1;
     const number = Math.floor(parseFloat(book.kdc));
-    let found = null;
-    shelves.forEach(function (shelf) {
-      if (shelf.newBooks) {
-        if (isNew) found = shelf;
-      } else if (!found && number >= shelf.from && number <= shelf.to) {
-        found = shelf;
-      }
-    });
-    return found;
+    for (let i = 0; i < shelves.length; i += 1) {
+      const shelf = shelves[i];
+      if (!shelf.newBooks && number >= shelf.from && number <= shelf.to) return shelf;
+    }
+    return null;
   }
 
   function shelfName(shelf) {
@@ -207,8 +203,8 @@
     const inside = hasStatus ? Math.min(copies - due.length, Math.max(0, Math.floor(Number(book.inside)) || 0)) : 0;
     const shelf = shelfFor(book);
     return {
-      title: String(book.title || ""),
-      author: String(book.author || ""),
+      title: String(book.title || "").trim(),
+      author: String(book.author || "").trim(),
       publisher: book.publisher || "",
       year: book.year || "",
       isbn: book.isbn || "",
@@ -237,17 +233,137 @@
 
   /* 2. 책 찾기 ------------------------------------------------- */
 
-  // 제목으로 책 한 권 찾기
-  function find(title) {
+  // 제목이 같은 책들. 도서관의 목록에는 출판사나 판이 다른 같은 제목의 책이 따로 들어 있어요.
+  // 처음 쓸 때 한 번만 만들어 둬요: 제목 → 그 제목의 책들(목록에 적힌 차례)
+  let titleGroups = null;
+
+  function groupOf(title) {
+    if (!titleGroups) {
+      titleGroups = new Map();
+      books.forEach(function (book) {
+        if (!titleGroups.has(book.title)) titleGroups.set(book.title, []);
+        titleGroups.get(book.title).push(book);
+      });
+    }
+    return titleGroups.get(title) || [];
+  }
+
+  // 지은이 이름이 그 책과 맞는지: 이름의 낱말이 모두 책의 지은이 글에 들어 있으면 맞아요.
+  // "헤르만 헤세"는 "헤르만 헤세 지음"과도, "헤세, 헤르만"과도 맞아요
+  function authorFits(book, name) {
+    const words = String(name || "").split(/[\s,]+/).map(plain).filter(Boolean);
+    return words.length > 0 && words.every(function (word) {
+      return book.plainAuthor.indexOf(word) !== -1;
+    });
+  }
+
+  // data.js가 제목과 함께 적어 둔 지은이들: 새로 들어온 책, 이달의 책, 함께 읽으면 좋은 책 차례로.
+  // 처음 쓸 때 한 번만 만들어 둬요: 제목(띄어쓰기와 문장 부호를 뺀 것) → 지은이들
+  let namedAuthors = null;
+
+  function authorsNamedFor(title) {
+    if (!namedAuthors) {
+      namedAuthors = new Map();
+      const note = function (entry) {
+        if (!entry || !entry.title || !entry.author) return;
+        const key = plain(entry.title);
+        if (!namedAuthors.has(key)) namedAuthors.set(key, []);
+        namedAuthors.get(key).push(entry.author);
+      };
+      const picks = [].concat(data.monthlyPicks || []);
+      [].concat(data.newBooks || []).forEach(note);
+      picks.forEach(note);
+      picks.forEach(function (pick) {
+        [].concat((pick && pick.together) || []).forEach(note);
+      });
+    }
+    return namedAuthors.get(plain(title)) || [];
+  }
+
+  // 제목이 같은 책들 가운데, 제목만으로 가리킬 때 열리는 한 권.
+  // 지은이(author, 그다음은 data.js가 그 제목과 함께 적어 둔 지은이)가 맞는 책이 있으면 그 책들 가운데,
+  // 없으면 모두 가운데 가장 최근에 나온 책이에요. 펴낸 해가 같거나 적혀 있지 않으면 목록에서 먼저 나오는 책
+  function leadOf(group, author) {
+    const names = (author ? [author] : []).concat(authorsNamedFor(group[0].title));
+    let pool = group;
+    for (let i = 0; i < names.length; i += 1) {
+      const fits = group.filter(function (book) {
+        return authorFits(book, names[i]);
+      });
+      if (fits.length > 0) {
+        pool = fits;
+        break;
+      }
+    }
+    let lead = pool[0];
+    pool.forEach(function (book) {
+      if ((Number(book.year) || 0) > (Number(lead.year) || 0)) lead = book;
+    });
+    return lead;
+  }
+
+  // 제목으로 책 한 권 찾기. 제목이 같은 책이 여럿이면 청구기호(which.callNumber)나
+  // 몇 번째인지(which.number, 1부터)로 골라요. 둘 다 없거나 맞는 것이 없으면
+  // 지은이(which.author)를 보고 위의 leadOf가 한 권을 골라요
+  function find(title, which) {
     const wanted = plain(title);
     if (!wanted) return null;
-    for (let i = 0; i < books.length; i += 1) {
-      if (books[i].title === title) return books[i];
+    let group = groupOf(String(title));
+    if (group.length === 0) {
+      // 띄어쓰기나 문장 부호가 다르게 적힌 제목
+      for (let i = 0; i < books.length; i += 1) {
+        if (books[i].plainTitle === wanted) {
+          group = groupOf(books[i].title);
+          break;
+        }
+      }
     }
-    for (let i = 0; i < books.length; i += 1) {
-      if (books[i].plainTitle === wanted) return books[i];
+    if (group.length === 0) return null;
+    if (group.length === 1) return group[0];
+
+    const callNumber = String((which && which.callNumber) || "").trim();
+    if (callNumber) {
+      for (let i = 0; i < group.length; i += 1) {
+        if (group[i].callNumber === callNumber) return group[i];
+      }
     }
-    return null;
+    const number = which && /^\d+$/.test(String(which.number || "")) ? Number(which.number) : 0;
+    if (number >= 1 && number <= group.length) return group[number - 1];
+    return leadOf(group, which && which.author);
+  }
+
+  // 새로 들어온 책(data.js의 newBooks)은 새 책 서가에 있어요. 제목이 같은 책이 여럿이어도
+  // 새 책 서가로 옮기는 것은 한 권뿐이에요: 새로 들어온 책 목록에서 그 제목을 누르면 열리는 책
+  const newShelf = shelves.filter(function (shelf) {
+    return shelf.newBooks;
+  }).pop() || null;
+
+  if (newShelf) {
+    [].concat(data.newBooks || []).forEach(function (entry) {
+      const book = entry ? find(entry.title, { author: entry.author }) : null;
+      if (!book) return;
+      book.shelf = newShelf;
+      book.shelfName = shelfName(newShelf);
+    });
+  }
+
+  // 이 책과 제목이 같은 책 모두 (이 책도 들어 있어요). 목록에 적힌 차례 그대로예요
+  function sameTitle(book) {
+    return groupOf(book.title).slice();
+  }
+
+  // 책 정보로 가는 주소. 제목이 하나뿐이면 book.html?t=제목.
+  // 제목이 같은 책이 여럿이면 그 책이 열리도록 청구기호(&c=)를 덧붙이고,
+  // 청구기호가 없거나 그것마저 같으면 몇 번째 책인지(&n=)를 덧붙여요
+  function linkFor(book) {
+    const base = L.bookLink(book.title);
+    const group = groupOf(book.title);
+    if (group.length < 2) return base;
+    const sameCall = group.filter(function (other) {
+      return other.callNumber === book.callNumber;
+    }).length;
+    if (book.callNumber && sameCall === 1) return base + "&c=" + encodeURIComponent(book.callNumber);
+    return base + "&n=" + (group.indexOf(book) + 1);
   }
 
   // 첫소리만 적은 말인지: "ㅎㄴㄱ"
@@ -408,7 +524,8 @@
     const digits = book.kdc.split(".")[0].padStart(3, "0");
     const scored = [];
     books.forEach(function (other) {
-      if (other === book || !other.kdc) return;
+      // 제목이 같은 책은 책 정보에 따로 보여 주니까 여기서는 빼요
+      if (other === book || !other.kdc || other.title === book.title) return;
       const theirs = other.kdc.split(".")[0].padStart(3, "0");
       let same = 0;
       while (same < 3 && theirs.charAt(same) === digits.charAt(same)) same += 1;
@@ -537,9 +654,20 @@
     found.sort(function (a, b) {
       return b.score - a.score || byTitle(a, b);
     });
-    return found.slice(0, limit || 3).map(function (item) {
-      return item.book;
+    // 제목이 같은 책은 하나만 보여 줘요. 똑같이 닮았으면 그 제목만으로 가리킬 때 열리는 책을 골라요
+    const picked = [];
+    found.forEach(function (item) {
+      const taken = picked.some(function (book) {
+        return book.title === item.book.title;
+      });
+      if (taken || picked.length >= (limit || 3)) return;
+      const lead = find(item.book.title);
+      const leadToo = lead !== item.book && found.some(function (other) {
+        return other.book === lead && other.score === item.score;
+      });
+      picked.push(leadToo ? lead : item.book);
     });
+    return picked;
   }
 
 
@@ -600,6 +728,8 @@
     scopes: SCOPES,
     classes: CLASSES,
     find: find,
+    sameTitle: sameTitle,
+    linkFor: linkFor,
     search: search,
     countByClass: countByClass,
     sameSubject: sameSubject,
