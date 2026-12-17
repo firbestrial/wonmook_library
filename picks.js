@@ -647,11 +647,14 @@
       addInfo(rows, "출판사", found.publisher);
       addInfo(rows, "청구기호", C.callNumberLabel(found, false));
       if (found.shelf) addInfo(rows, "위치", found.shelfName + (found.shelf.label ? " (" + found.shelf.label + ")" : ""));
-      const line = el("div", "status-line");
-      line.append(C.statusBadge(found));
-      const detail = C.statusDetail(found);
-      if (detail) line.append(el("span", null, detail));
-      addInfo(rows, "대출 상태", line);
+      const badge = C.statusBadge(found);        // 책 목록에 대출 상태가 없으면 이 줄은 나오지 않아요
+      if (badge) {
+        const line = el("div", "status-line");
+        line.append(badge);
+        const detail = C.statusDetail(found);
+        if (detail) line.append(el("span", null, detail));
+        addInfo(rows, "대출 상태", line);
+      }
     }
     box.append(rows);
 

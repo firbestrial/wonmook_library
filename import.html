@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>도서 목록 가져오기 | 원묵 도서관</title>
+  <meta name="description" content="도서관의 책 목록 파일(엑셀, CSV)을 사이트의 책 목록 파일(books.js)로 바꾸는 곳이에요.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F3F4F6">
+  <meta name="color-scheme" content="light dark">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
+
+  <!-- 글꼴: Pretendard -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="edit.css">
+  <link rel="stylesheet" href="import.css">
+
+  <!-- 저장해 둔 화면 설정(어두운 화면, 글자 크기, 움직임 줄이기)을 화면이 그려지기 전에 적용해요 -->
+  <script src="prefs.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <!-- 상단 바: 모든 페이지가 똑같아요. 메뉴를 고치면 모든 html 파일에서 같이 고쳐야 해요 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">원묵 도서관</a>
+
+      <!-- 휴대폰에서만 보이는 메뉴 버튼. 버튼 바로 다음에 메뉴가 와야 키보드로 이어서 갈 수 있어요 -->
+      <button class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기">
+        <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="주 메뉴">
+        <ul role="list">
+          <li><a href="search.html">자료 검색</a></li>
+          <li><a href="picks.html">이달의 책</a></li>
+          <li><a href="events.html">행사</a></li>
+          <li><a href="guide.html">이용 안내</a></li>
+          <li><a href="notices.html">공지</a></li>
+        </ul>
+      </nav>
+
+      <a class="icon-button settings-link" href="settings.html" aria-label="설정">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M3 6h7M16 6h1M3 14h1M10 14h7"/>
+          <circle cx="13" cy="6" r="2.4"/>
+          <circle cx="7" cy="14" r="2.4"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" data-page="import">
+
+    <!-- 제목. 이 페이지는 메뉴에 없어요. 주소(import.html)를 아는 사람이 열어요.
+         파일은 이 기기 안에서만 읽고 새 books.js를 만들어 줄 뿐이라서, 로그인이 없어요 -->
+    <section class="page-head container">
+      <h1>도서 목록 가져오기</h1>
+      <p class="page-lead">도서관 프로그램에서 받은 책 목록 파일을 사이트의 책 목록(books.js)으로 바꾸는 곳이에요. 파일은 이 기기 안에서만 읽고, 어디에도 보내거나 적어 두지 않아요.</p>
+    </section>
+
+    <noscript>
+      <p class="container noscript">자바스크립트가 꺼져 있어서 내용을 보여 드리지 못했어요.</p>
+    </noscript>
+
+    <!-- 1. 목록 파일 고르기: 파일을 고르거나, 끌어다 놓거나, 엑셀에서 복사한 표를 붙여 넣어요 -->
+    <section class="section container edit-section" id="import-file" aria-labelledby="import-file-title">
+      <div class="section-head">
+        <h2 id="import-file-title">목록 파일 고르기</h2>
+      </div>
+      <div class="card import-card" id="import-file-card">
+        <div class="import-choose">
+          <button class="button" type="button" id="import-pick">파일 고르기</button>
+          <input type="file" id="import-input" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.xls,.htm,.html" hidden>
+          <p class="import-file-name" id="import-file-name">xlsx나 CSV 파일을 고르거나 이 화면에 끌어다 놓아요.</p>
+        </div>
+        <p class="import-state" id="import-state" role="status"></p>
+
+        <details class="edit-output-box import-paste-box">
+          <summary>엑셀에서 복사한 표 붙여 넣기</summary>
+          <label class="field-label" for="import-paste">엑셀에서 열 이름이 적힌 줄부터 마지막 줄까지 골라서 복사한 다음 여기에 붙여 넣어요.</label>
+          <textarea class="text-input text-area" id="import-paste" rows="4" spellcheck="false"></textarea>
+          <button class="button button--quiet" type="button" id="import-paste-read">붙여 넣은 표 읽기</button>
+        </details>
+
+        <p class="small-note import-kinds">옛 엑셀 파일(xls)은 읽지 못해요. 엑셀에서 xlsx로 다시 저장하거나 표를 복사해서 붙여 넣어 주세요.</p>
+      </div>
+    </section>
+
+    <!-- 2. 열 맞추기: 파일의 어느 열이 제목이고 지은이인지. import.js가 열 이름을 보고 미리 골라 둬요.
+         파일을 읽은 뒤에만 보여요 -->
+    <section class="section container edit-section" id="import-columns" aria-labelledby="import-columns-title" hidden>
+      <div class="section-head">
+        <h2 id="import-columns-title">열 맞추기</h2>
+      </div>
+      <p class="edit-help">파일의 어느 열이 제목이고 지은이인지 골라요. 열 이름을 보고 미리 골라 뒀으니 맞는지만 확인하면 돼요.</p>
+      <div class="edit-list">
+        <div class="edit-item">
+          <div class="field import-sheet" id="import-sheet-field" hidden>
+            <label class="field-label" for="import-sheet">시트</label>
+            <span class="pick"><select id="import-sheet" aria-describedby="import-sheet-help"></select></span>
+            <p class="field-help" id="import-sheet-help"></p>
+          </div>
+          <div class="edit-fields import-fields" id="import-fields"></div>
+          <details class="edit-output-box import-more" id="import-more">
+            <summary>그 밖의 열</summary>
+            <div class="edit-fields import-fields" id="import-more-fields"></div>
+          </details>
+          <div class="import-unread" id="import-unread"></div>
+        </div>
+
+        <!-- 대출 상태 열을 골랐을 때만 보여요: 그 열에 적힌 말마다 사이트에서 어떻게 보여 줄지 -->
+        <div class="edit-item" id="import-status" role="group" aria-labelledby="import-status-title" hidden>
+          <h3 class="edit-group-title" id="import-status-title">대출 상태 열에 적힌 말</h3>
+          <p class="field-help import-status-help">말마다 사이트에서 어떻게 보여 줄지 골라요.</p>
+          <div class="import-status-list" id="import-status-list"></div>
+          <p class="field-help" id="import-status-note" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 읽은 책: 몇 가지 몇 권인지, 알아 둘 것, 파일의 앞쪽 책 몇 가지 -->
+    <section class="section container edit-section" id="import-result" aria-labelledby="import-result-title" hidden>
+      <div class="section-head">
+        <h2 id="import-result-title">읽은 책</h2>
+      </div>
+      <div class="card import-card">
+        <p class="edit-state" id="import-count" role="status"></p>
+        <ul class="import-notes" id="import-notes"></ul>
+        <h3 class="import-sub" id="import-preview-title">파일의 앞쪽 책</h3>
+        <ul class="import-preview" id="import-preview" role="list"></ul>
+      </div>
+    </section>
+
+    <!-- 4. 파일 받기: 읽은 책으로 books.js를 만들어요 -->
+    <section class="section container edit-section" id="import-save" aria-labelledby="import-save-title" hidden>
+      <div class="section-head">
+        <h2 id="import-save-title">파일 받기</h2>
+      </div>
+      <div class="card edit-save">
+        <div class="import-options">
+          <div class="field">
+            <label class="field-label" for="import-asof">목록을 받은 때</label>
+            <input class="text-input" type="datetime-local" id="import-asof" aria-describedby="import-asof-help">
+            <p class="field-help" id="import-asof-help">책 정보와 검색 결과 아래에 이때를 기준으로 한 목록이라고 나와요.</p>
+          </div>
+          <label class="check"><input type="checkbox" id="import-keep" checked> 지금 사이트에 적혀 있는 책 소개와 표지를 같은 책에 옮겨 적기</label>
+        </div>
+
+        <div class="edit-actions">
+          <button class="button" type="button" id="import-download">books.js 받기</button>
+          <button class="button button--quiet" type="button" id="import-copy">파일 내용 복사</button>
+        </div>
+        <p class="small-note edit-result" id="import-done" role="status"></p>
+
+        <details class="edit-output-box" id="import-output-box">
+          <summary>파일 내용 보기</summary>
+          <label class="visually-hidden" for="import-output">만든 books.js의 내용</label>
+          <textarea class="text-input text-area edit-output" id="import-output" rows="14" readonly spellcheck="false"></textarea>
+          <p class="small-note" id="import-output-note" hidden>파일이 커서 앞부분만 보여 드려요. 받거나 복사하면 전체가 담겨요.</p>
+        </details>
+
+        <h3 class="edit-steps-title">올리는 방법</h3>
+        <ol class="edit-steps">
+          <li>books.js 받기를 눌러 파일을 받아요.</li>
+          <li>사이트 파일이 있는 GitHub 저장소를 열고 Add file, Upload files를 차례로 눌러요.</li>
+          <li>받은 books.js를 끌어다 놓고 아래쪽의 초록색 버튼을 눌러요. 같은 이름의 파일이 새 파일로 바뀌어요.</li>
+          <li>사이트를 새로 고쳐서 책을 몇 권 찾아보고 확인해요.</li>
+        </ol>
+        <p class="small-note edit-other"><a class="text-link text-link--line" href="edit.html">행사, 공지, 이달의 책은 내용 편집 화면에서 바꾸기</a></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 바닥글: 모든 페이지가 똑같아요. 운영 시간은 사이트에서 여기에만 적어요 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-name">원묵 도서관</p>
+      <dl class="footer-info">
+        <div><dt>위치</dt><dd>본관 3층</dd></div>
+        <div><dt>운영 시간</dt><dd>평일 08:30~16:30</dd></div>
+        <div><dt>문의</dt><dd>내선 123</dd></div>
+      </dl>
+    </div>
+  </footer>
+
+  <!-- data.js(내용), books.js(지금의 책 목록), main.js(함께 쓰는 도구), import.js(이 페이지) 순서로 불러와요 -->
+  <script src="data.js"></script>
+  <script src="books.js"></script>
+  <script src="main.js"></script>
+  <script src="import.js"></script>
+</body>
+</html>

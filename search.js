@@ -54,6 +54,10 @@
     const prefs = P ? P.read() : { searchScope: "all", availableOnly: false };
     const SORTS = ["match", "title", "new"];
 
+    // 책 목록에 대출 상태가 없으면 "대출 가능한 책만 보기"는 쓸 수 없어서 감춰요
+    const canPickFree = C.hasStatus;
+    onlyFree.parentNode.hidden = !canPickFree;
+
     // 지금 상태: 찾는 말, 찾는 곳, 분류(첫 자리), 정렬, 대출 가능한 책만
     const state = { q: "", scope: "all", kdc: "", sort: "match", free: false };
 
@@ -73,7 +77,7 @@
       state.scope = isScope(scope) ? scope : isScope(prefs.searchScope) ? prefs.searchScope : "all";
       state.kdc = /^[0-9]$/.test(kdc) ? kdc : "";
       state.sort = SORTS.indexOf(sort) !== -1 ? sort : "match";
-      state.free = free === "1" ? true : free === "0" ? false : prefs.availableOnly === true;
+      state.free = canPickFree && (free === "1" ? true : free === "0" ? false : prefs.availableOnly === true);
     }
 
     // 상태 → 주소. 다른 사람이 열어도 같은 결과가 나오게, 처음 값과 다른 것은 모두 적어요
@@ -82,7 +86,7 @@
       if (state.scope !== "all" || prefs.searchScope !== "all") parts.push("in=" + state.scope);
       if (state.kdc !== "") parts.push("kdc=" + state.kdc);
       if (state.sort !== "match") parts.push("sort=" + state.sort);
-      if (state.free || prefs.availableOnly === true) parts.push("free=" + (state.free ? "1" : "0"));
+      if (canPickFree && (state.free || prefs.availableOnly === true)) parts.push("free=" + (state.free ? "1" : "0"));
       return "search.html?" + parts.join("&");
     }
 
@@ -123,12 +127,18 @@
       link.href = L.bookLink(book.title);
       title.append(link);
 
+      // 지은이, 청구기호, 서가, 대출 상태는 목록에 적혀 있을 때만 보여 줘요
       const meta = el("p", "result-meta");
-      meta.append(C.callNumberLabel(book, true));
+      const callNumber = C.callNumberLabel(book, true);
+      if (callNumber) meta.append(callNumber);
       if (book.shelfName) meta.append(el("span", null, book.shelfName));
 
-      text.append(title, el("p", "result-author", book.author), meta);
-      row.append(cover, text, C.statusBadge(book));
+      text.append(title);
+      if (book.author) text.append(el("p", "result-author", book.author));
+      if (meta.firstChild) text.append(meta);
+      row.append(cover, text);
+      const badge = C.statusBadge(book);
+      if (badge) row.append(badge);
       return row;
     }
 
@@ -438,7 +448,7 @@
       const row = el("tr");
       const name = el("th", null, copy.name);
       name.scope = "row";
-      const state = el("td", copy.free ? "copy-free" : "copy-out", copy.free ? "대출 가능" : "대출 중");
+      const state = el("td", "copy-" + copy.state, copy.text);
       const due = el("td", null, copy.due ? dueText(copy.due) : "");
       row.append(name, state, due);
       body.append(row);
@@ -462,7 +472,7 @@
       link.href = L.bookLink(other.title);
       const title = el("p", "book-title", other.title);
       // 지은이는 눈에 보이지 않지만 화면 낭독기는 읽어 줘요
-      title.append(el("span", "visually-hidden", ", " + other.author));
+      if (other.author) title.append(el("span", "visually-hidden", ", " + other.author));
       link.append(L.makeCover(other), title);
       item.append(link);
       list.append(item);
@@ -495,7 +505,8 @@
     coverBox.append(L.makeCover(book));
 
     const text = el("div");
-    text.append(el("h1", null, book.title), el("p", "book-detail-author", book.author));
+    text.append(el("h1", null, book.title));
+    if (book.author) text.append(el("p", "book-detail-author", book.author));
     if (book.summary) text.append(el("p", "book-summary", book.summary));
 
     const rows = el("dl", "info-rows");
@@ -507,20 +518,26 @@
       addInfo(rows, "위치", book.shelfName + (book.shelf.label ? " (" + book.shelf.label + ")" : ""));
     }
 
-    const state = el("div");
-    const line = el("div", "status-line");
-    line.append(C.statusBadge(book));
-    const detail = C.statusDetail(book);
-    if (detail) line.append(el("span", null, detail));
-    state.append(line);
-    addInfo(rows, "대출 상태", state);
-    // 여러 권 가운데 대출 중인 책이 있으면 권마다의 상태를 표로 보여 줘요.
-    // 휴대폰에서는 표가 들어갈 자리가 좁아서, 이 줄만 이름과 내용을 위아래로 쌓아요 (pages.css의 .info-wide)
-    if (book.copies > 1 && book.available < book.copies) {
-      state.append(makeCopyTable(book));
-      const cell = state.parentNode;                           // 내용 칸(dd)과 그 앞의 이름 칸(dt)
-      cell.classList.add("info-wide");
-      cell.previousElementSibling.classList.add("info-wide");
+    const badge = C.statusBadge(book);
+    if (badge) {
+      const state = el("div");
+      const line = el("div", "status-line");
+      line.append(badge);
+      const detail = C.statusDetail(book);
+      if (detail) line.append(el("span", null, detail));
+      state.append(line);
+      addInfo(rows, "대출 상태", state);
+      // 여러 권 가운데 지금 빌릴 수 없는 책이 있으면 권마다의 상태를 표로 보여 줘요.
+      // 휴대폰에서는 표가 들어갈 자리가 좁아서, 이 줄만 이름과 내용을 위아래로 쌓아요 (pages.css의 .info-wide)
+      if (book.copies > 1 && book.available < book.copies) {
+        state.append(makeCopyTable(book));
+        const cell = state.parentNode;                         // 내용 칸(dd)과 그 앞의 이름 칸(dt)
+        cell.classList.add("info-wide");
+        cell.previousElementSibling.classList.add("info-wide");
+      }
+    } else if (book.copies > 1) {
+      // 목록에 대출 상태가 없을 때: 몇 권 있는지만 알려 줘요
+      addInfo(rows, "권수", book.copies + "권");
     }
     text.append(rows);
 

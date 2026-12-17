@@ -309,7 +309,7 @@
       link.href = bookLink(book.title);
       const title = el("p", "book-title", book.title);
       // 저자는 눈에 보이지 않지만 화면 낭독기는 읽어 줘요
-      title.append(el("span", "visually-hidden", ", " + book.author));
+      if (book.author) title.append(el("span", "visually-hidden", ", " + book.author));
       link.append(makeCover(book), title);
       item.append(link);
       list.append(item);

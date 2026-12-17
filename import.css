@@ -1,0 +1,314 @@
+/* ============================================================
+   import.css  도서 목록 가져오기 화면(import.html)에만 쓰는 모양
+
+   색, 글꼴, 카드, 버튼, 글칸은 style.css와 pages.css에 있고,
+   칸의 틀과 파일 받기 부분은 내용 편집 화면의 edit.css를 함께 써요.
+   이 파일은 그 셋 다음에 불러요.
+
+   차례
+    1. 파일 고르기
+    2. 열 맞추기 (고르는 칸)
+    3. 대출 상태 열에 적힌 말
+    4. 읽은 책
+    5. 파일 받기
+    6. 휴대폰 (768px 이하)
+   ============================================================ */
+
+
+/* 1. 파일 고르기 --------------------------------------------- */
+.import-card {
+  padding: 32px;
+}
+
+.import-card.is-dropping {     /* 파일을 끌고 화면 위에 올라왔을 때 */
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.import-choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.import-file-name {
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.import-file-name.is-chosen {  /* 고른 파일의 이름 */
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 읽은 결과나 읽지 못한 까닭 */
+.import-state {
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+.import-state:empty {
+  display: none;
+}
+
+.import-state.is-problem {
+  color: var(--out);
+}
+
+.import-paste-box {
+  margin-top: 16px;
+}
+
+.import-paste-box .text-area {
+  font-size: 0.875rem;
+  white-space: pre;            /* 붙여 넣은 표의 줄이 접히지 않게 */
+  overflow: auto;
+}
+
+.import-paste-box .button {
+  margin-top: 12px;
+}
+
+.import-kinds {
+  margin-top: 12px;
+}
+
+
+/* 2. 열 맞추기 ----------------------------------------------- */
+
+/* 고르는 칸: 글칸과 같은 테두리에 아래를 보는 화살표 */
+.pick {
+  position: relative;
+  display: block;
+  color: var(--text);
+}
+
+.pick select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 40px 0 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--card);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pick::after {                 /* 아래를 보는 화살표 */
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.pick option {
+  background: var(--card);
+  color: var(--text);
+}
+
+.pick select[aria-invalid="true"] {
+  border-color: var(--out);
+  box-shadow: inset 0 0 0 1px var(--out);
+}
+
+/* 한 줄에 네 칸씩 */
+.import-fields > .field {
+  grid-column: span 3;
+}
+
+.import-fields .field-help:empty {
+  display: none;
+}
+
+.import-fields .field-help,
+.import-fields .field-error {
+  overflow-wrap: anywhere;
+}
+
+.import-sheet {
+  margin-bottom: 20px;
+}
+
+.import-sheet .pick {
+  max-width: 320px;
+}
+
+.import-more {
+  margin-top: 8px;
+}
+
+.import-more > .edit-fields {
+  margin-top: 6px;
+}
+
+/* 읽지 않은 열과 쓰지 않는 열 */
+.import-unread {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.import-unread strong {
+  margin-right: 6px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+
+/* 3. 대출 상태 열에 적힌 말 ---------------------------------- */
+.import-status-help {
+  margin-top: -4px;
+}
+
+.import-status-list {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+  margin-top: 16px;
+}
+
+/* 말 하나: 왼쪽에 말과 줄 수, 오른쪽에 뜻을 고르는 칸 */
+.import-said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: 6px 20px;
+  align-items: center;
+}
+
+.import-said-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.import-said-text {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.import-said-count {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.import-status-list + .field-help {
+  margin-top: 14px;
+}
+
+
+/* 4. 읽은 책 ------------------------------------------------- */
+
+/* 알아 둘 것 */
+.import-notes {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding-left: 1.2em;
+  list-style: disc;
+  color: var(--muted);
+}
+
+.import-sub {
+  margin-top: 28px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.import-preview {
+  margin-top: 10px;
+}
+
+/* 책 한 가지: 제목, 지은이와 출판사, 청구기호와 권수 */
+.import-book {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.import-book:last-child {
+  padding-bottom: 0;
+}
+
+.import-book-title {
+  font-weight: 700;
+}
+
+.import-book-about {
+  color: var(--muted);
+}
+
+.import-book-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+}
+
+.import-book-state .callno {
+  white-space: normal;
+}
+
+
+/* 5. 파일 받기 ----------------------------------------------- */
+.import-options {
+  display: grid;
+  gap: 12px;
+}
+
+/* 날짜 칸만 좁게 두고, 그 아래 설명은 한 줄로 이어지게 해요 */
+.import-options .text-input {
+  max-width: 320px;
+}
+
+
+/* 6. 휴대폰 (768px 이하) ------------------------------------- */
+@media (max-width: 768px) {
+  .import-card {
+    padding: 24px 20px;
+  }
+
+  .import-choose .button {
+    flex: 1 1 100%;
+  }
+
+  .import-file-name {
+    flex-basis: 100%;
+  }
+
+  .import-paste-box .button {
+    width: 100%;
+  }
+
+  /* 말과 뜻을 고르는 칸을 위아래로 쌓아요 */
+  .import-said {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .import-sheet .pick,
+  .import-options .text-input {
+    max-width: none;
+  }
+}
