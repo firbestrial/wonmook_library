@@ -15,6 +15,7 @@
     3. 책과 글           7. 함께 읽으면 좋은 책
     4. 멈춘 장면         8. 한 줄 감상
                        9. 휴대폰 (768px 이하)
+                      10. 인쇄
    ============================================================ */
 
 
@@ -46,25 +47,28 @@
   --book-d: 34px;
 }
 
-html[data-theme="dark"] .scene {
-  --wall: #171B22;
-  --board: #0D1014;
-  --spine-1: #2A313D;
-  --spine-2: #343D4D;
-  --spine-3: #232932;
-  --spine-4: #3A342C;
-  --spine-5: #463D31;
-  --spine-6: #2B3638;
-  --spine-7: #3B382F;
-  --spine-8: #3C485C;
-  --spine-mark: rgba(255, 255, 255, 0.12);
-  --dash: #424B5A;
-  --gap-top: rgba(0, 0, 0, 0.3);
-  --gap-bottom: rgba(0, 0, 0, 0.6);
-  --book-shadow: rgba(0, 0, 0, 0.5);
-  --photo-wall: #40372D;
-  --photo-veil: #111419;
-  --dash-photo: rgba(255, 255, 255, 0.3);
+/* 어두운 화면의 책장 색. 화면에서만 써요 (종이에는 밝은 책장이 나와요) */
+@media screen {
+  html[data-theme="dark"] .scene {
+    --wall: #171B22;
+    --board: #0D1014;
+    --spine-1: #2A313D;
+    --spine-2: #343D4D;
+    --spine-3: #232932;
+    --spine-4: #3A342C;
+    --spine-5: #463D31;
+    --spine-6: #2B3638;
+    --spine-7: #3B382F;
+    --spine-8: #3C485C;
+    --spine-mark: rgba(255, 255, 255, 0.12);
+    --dash: #424B5A;
+    --gap-top: rgba(0, 0, 0, 0.3);
+    --gap-bottom: rgba(0, 0, 0, 0.6);
+    --book-shadow: rgba(0, 0, 0, 0.5);
+    --photo-wall: #40372D;
+    --photo-veil: #111419;
+    --dash-photo: rgba(255, 255, 255, 0.3);
+  }
 }
 
 
@@ -172,8 +176,10 @@ html[data-theme="dark"] .scene {
   object-position: var(--focus, 50% 50%);
 }
 
-html[data-theme="dark"] .shelf-photo {   /* 어두운 화면에서는 불을 낮춘 서가처럼 */
-  filter: brightness(0.6) saturate(0.85);
+@media screen {
+  html[data-theme="dark"] .shelf-photo {   /* 어두운 화면에서는 불을 낮춘 서가처럼 */
+    filter: brightness(0.6) saturate(0.85);
+  }
 }
 
 .shelf--photo .slot {          /* 그림 속 빈자리. 위치와 키는 picks.js가 무대 크기에 맞춰 정해요 */
@@ -418,8 +424,10 @@ html[data-theme="dark"] .shelf-photo {   /* 어두운 화면에서는 불을 낮
 }
 
 /* 어두운 화면의 사진 책장은 불을 낮춘 것처럼 어두우니까, 꽂혀 있는 책등도 같이 낮춰요 */
-html[data-theme="dark"] .scene.is-scrub .shelf--photo ~ .scene-book .book-spine {
-  filter: brightness(0.72) saturate(0.9);
+@media screen {
+  html[data-theme="dark"] .scene.is-scrub .shelf--photo ~ .scene-book .book-spine {
+    filter: brightness(0.72) saturate(0.9);
+  }
 }
 
 .book-spine-title {            /* 책등에 세로로 적은 제목 */
@@ -754,5 +762,63 @@ html[data-theme="dark"] .scene.is-scrub .shelf--photo ~ .scene-book .book-spine 
 
   .comments {
     padding: 22px 20px 8px;
+  }
+}
+
+
+/* 10. 인쇄 ---------------------------------------------------
+   종이에는 멈춘 장면이 나와요. 인쇄를 시작하면 picks.js가 스크롤 장면을 멈춘 장면으로 바꿔 줘요.
+   나머지 인쇄 규칙은 style.css의 13번과 pages.css의 11번에 있어요. */
+@media print {
+  /* 종이에서는 쓸 수 없는 것들을 빼요: 감상을 적는 칸, 내가 남긴 글의 지우기.
+     (스크롤 안내와 줄표, 건너뛰기는 스크롤 장면에만 있어서, 멈춘 장면이 나오는 종이에는 원래 없어요) */
+  .comment-form,
+  .comment-help,
+  .comment-mine,
+  .comment-delete {
+    display: none !important;
+  }
+
+  .scene-text--title {         /* 표지 옆의 제목은 카드가 아니라서 테두리가 없어요 */
+    border: 0;
+  }
+
+  /* 칸 안쪽 여백을 조금 줄여서 두 쪽 안에 들어가게 해요 */
+  .scene-text {
+    padding: 22px 28px 24px;
+  }
+
+  .pick-info {
+    padding: 24px 28px;
+  }
+
+  .together-item {
+    padding: 14px 20px;
+  }
+
+  /* 한 줄 감상: 적는 칸이 빠진 자리를 줄여요 */
+  .comments {
+    padding: 6px 28px;
+  }
+
+  .comment-list {
+    margin-top: 0;
+  }
+
+  .comment {
+    min-height: 0;
+  }
+
+  .comment:first-child {
+    border-top: 0;
+  }
+
+  /* 카드나 줄 하나가 두 쪽에 걸쳐 잘리지 않게 해요 */
+  .scene-text,
+  .pick-info,
+  .together-item,
+  .comments,
+  .comment {
+    break-inside: avoid;
   }
 }

@@ -10,6 +10,7 @@
     3. 행사               8. 이용 안내와 서가 지도
     4. 공지               9. 설정
     5. 새로 들어온 책      10. 휴대폰 (768px 이하)
+                         11. 인쇄
    ============================================================ */
 
 
@@ -1156,5 +1157,121 @@ details[open] .notice-chevron {
 
   .range-table .range-label {
     font-size: 0.9375rem;
+  }
+}
+
+
+/* 11. 인쇄 ---------------------------------------------------
+   style.css의 13번에 이어서, 다른 페이지에서 종이에 찍지 않을 것과 쪽이 나뉘는 자리를 정해요. */
+@media print {
+  .page-head {
+    padding-top: 24px;
+  }
+
+  .page-first {
+    margin-top: 24px;
+  }
+
+  /* 종이에서는 누를 수 없는 것들을 빼요 */
+  .choice-row,                 /* 이용 안내의 차례, 이달의 책의 달 버튼 */
+  .recent,
+  .notice-chevron,
+  .text-button,
+  .result-more .button,
+  .book-actions .button,
+  .setting-row,
+  .setting-actions {
+    display: none !important;
+  }
+
+  /* 검색 결과를 좁혀서 보고 있었다면 무엇으로 좁혔는지는 남기고, 처음 값 그대로인 칸은 빼요 */
+  .filter:not(.is-set) {
+    display: none !important;
+  }
+
+  .result-filters .check:not(:has(:checked)) {
+    display: none !important;
+  }
+
+  .filter::after {
+    content: none;
+  }
+
+  .filter select {
+    min-height: 0;
+    padding: 4px 12px;
+  }
+
+  .result-filters .check {
+    min-height: 0;
+  }
+
+  /* 공지: 펼치는 화살표가 빠진 만큼 날짜를 오른쪽 끝에 맞춰요 */
+  .notice-row--plain {
+    padding-right: 0;
+  }
+
+  /* 검색 결과: 한 쪽에 더 많이 담기게 줄 사이를 줄이고 표지를 작게 해요 */
+  .result {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 12px 0;
+  }
+
+  /* 새로 들어온 책: 메인 화면의 새 책 줄처럼 한 줄에 여섯 권 (좁은 종이에서는 더 적게) */
+  .book-grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(76px, (100% - 86px) / 6), 1fr));
+    gap: 28px 16px;
+  }
+
+  /* 책 정보: 표지를 조금 줄여서 글 자리를 넓혀요 */
+  .book-detail {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 36px;
+  }
+
+  /* 이용 안내: 서가 지도(배치도와 분류 번호 표)가 한 쪽에 들어가게 칸과 줄 사이를 조금 줄여요 */
+  .guide-card {
+    padding: 22px 26px;
+  }
+
+  .rule-rows dt,
+  .rule-rows dd {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .range-table th,
+  .range-table td {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .floor {
+    grid-template-rows: repeat(6, minmax(40px, auto));
+  }
+
+  /* 카드나 줄 하나가 두 쪽에 걸쳐 잘리지 않게, 제목만 쪽 맨 아래에 남지 않게 해요.
+     책 정보의 큰 카드는 여기에 넣지 않았어요. 작은 종이에 큰 글자로 뽑아서 카드가 한 쪽에 다 들어가지 않을 때,
+     카드를 통째로 다음 쪽으로 넘기면 첫 쪽이 비어 버려요. 그럴 때는 표의 줄 사이에서 다음 쪽으로 이어져요 */
+  .event-row,
+  .notice-item,
+  .result,
+  .guide-card,
+  .setting,
+  .copy-table tr,
+  .range-table tr {
+    break-inside: avoid;
+  }
+
+  .group-title,
+  .result-tools,
+  .map-here {
+    break-after: avoid;
+  }
+
+  .small-note--on-bg {         /* 카드 아래에 덧붙인 글은 그 카드와 같은 쪽에 */
+    break-before: avoid;
   }
 }
