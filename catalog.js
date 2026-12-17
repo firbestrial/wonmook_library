@@ -4,8 +4,8 @@
    자료 검색, 책 정보, 이달의 책, 이용 안내 페이지가 함께 써요.
    data.js, books.js, main.js 다음에 불러요.
 
-   지금은 예시 자료라서 청구기호의 뒷부분(저자 기호)과 반납 날짜를 여기서 만들어 붙여요.
-   학교 도서 자료가 연결되면 1번(책 한 권 정리하기)이 그 자료를 읽도록 바꾸면 돼요.
+   예시 자료(books.js의 LIBRARY_BOOKS_AS_OF가 비어 있을 때)는 청구기호의 뒷부분(저자 기호)과
+   반납 날짜를 여기서 만들어 붙여요. 도서관의 목록으로 만든 books.js는 적힌 그대로 보여 줘요.
 
    차례
     1. 책 한 권 정리하기 (청구기호, 서가, 대출 상태)
@@ -48,7 +48,13 @@
     return year + L.spokenDate(day, false) + (parts[1] ? " " + parts[1].padStart(2, "0") + ":" + parts[2] : "");
   }
 
-  const stateNote = asOf ? "대출 상태는 " + asOfText(asOf) + " 기준이에요." : "지금 보이는 책과 대출 상태는 예시 자료예요.";
+  // 이 목록에 대출 상태가 들어 있는지. books.js에 LIBRARY_BOOKS_HAS_STATUS = false라고 적혀 있으면
+  // "대출 가능" 같은 표시를 하지 않고, 도서관에서 확인해 달라고 안내해요
+  const hasStatus = typeof LIBRARY_BOOKS_HAS_STATUS === "undefined" || LIBRARY_BOOKS_HAS_STATUS !== false;
+
+  const stateNote = !hasStatus
+    ? (asOf ? "책 목록은 " + asOfText(asOf) + " 기준이에요. " : "") + "빌릴 수 있는지는 도서관에서 확인해 주세요."
+    : asOf ? "대출 상태는 " + asOfText(asOf) + " 기준이에요." : "지금 보이는 책과 대출 상태는 예시 자료예요.";
 
 
   /* 1. 책 한 권 정리하기 --------------------------------------- */
@@ -169,7 +175,8 @@
   };
 
   function subjectWords(kdc) {
-    const digits = String(kdc || "").split(".")[0].padStart(3, "0");
+    if (!kdc) return [];                     // 분류 번호가 없는 책
+    const digits = String(kdc).split(".")[0].padStart(3, "0");
     let words = [];
     for (let length = 1; length <= 3; length += 1) {
       const found = SUBJECTS[digits.slice(0, length)];
@@ -178,29 +185,42 @@
     return words;
   }
 
+  // 청구기호: 적혀 있으면 그대로(callNumber), 아니면 분류 번호 뒤에 저자 기호(mark)를 붙여요.
+  // 저자 기호를 만들어 붙이는 것은 예시 자료뿐이에요. 분류 번호가 없는 책은 빈 글이 돼요
+  function callNumberOf(book, kdc) {
+    if (book.callNumber) return String(book.callNumber).trim();
+    if (!kdc) return "";
+    const mark = book.mark || (asOf ? "" : makeMark(book));
+    return mark ? kdc + " " + mark : kdc;
+  }
+
   function prepare(book) {
-    const copies = Math.max(1, Number(book.copies) || 1);
-    // 돌아오는 날이 빠른 것부터. 날짜를 모르는 것은 맨 뒤로 보내요
-    const lent = Array.isArray(book.out) ? book.out : typeof book.out === "number" || book.out ? [book.out] : [];
+    const copies = Math.max(1, Math.floor(Number(book.copies)) || 1);
+    const kdc = book.kdc === undefined || book.kdc === null ? "" : String(book.kdc).trim();
+    // 돌아오는 날이 빠른 것부터. 날짜를 모르는 것은 맨 뒤로 보내요.
+    // 목록에 대출 상태가 없으면 대출 중인 책도, 도서관 안에서만 보는 책도 세지 않아요
+    const lent = !hasStatus ? [] : Array.isArray(book.out) ? book.out : typeof book.out === "number" || book.out ? [book.out] : [];
     const due = lent.slice(0, copies).map(dueDate).sort(function (a, b) {
       if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
       return a - b;
     });
+    const inside = hasStatus ? Math.min(copies - due.length, Math.max(0, Math.floor(Number(book.inside)) || 0)) : 0;
     const shelf = shelfFor(book);
     return {
-      title: book.title,
-      author: book.author,
+      title: String(book.title || ""),
+      author: String(book.author || ""),
       publisher: book.publisher || "",
       year: book.year || "",
       isbn: book.isbn || "",
       summary: book.summary || "",           // 책 소개 한두 문장
       cover: book.cover || "",
-      kdc: String(book.kdc),
-      callNumber: book.kdc + " " + (book.mark || makeMark(book)),
+      kdc: kdc,                              // 분류 번호 (없으면 빈 글)
+      callNumber: callNumberOf(book, kdc),
       shelf: shelf,
       shelfName: shelfName(shelf),
       copies: copies,                        // 도서관에 있는 권수
-      available: copies - due.length,        // 지금 빌릴 수 있는 권수
+      available: copies - due.length - inside,   // 지금 빌릴 수 있는 권수
+      inside: inside,                        // 도서관 안에서만 보는 권수 (빌려 갈 수 없는 책)
       due: due,                              // 대출 중인 책이 돌아오는 날 (빠른 날부터, 모르면 null)
       // 아래는 검색할 때 쓰는 글
       plainTitle: plain(book.title),
@@ -208,7 +228,7 @@
       plainPublisher: plain(book.publisher),
       titleWords: String(book.title || "").split(/\s+/).map(plain),   // 제목을 낱말로 나눈 것
       titleSounds: firstSounds(book.title),                           // 제목의 첫소리
-      subjects: subjectWords(book.kdc),
+      subjects: subjectWords(kdc),
     };
   }
 
@@ -307,7 +327,7 @@
   ];
 
   function classOf(book) {
-    return String(book.kdc).split(".")[0].padStart(3, "0").charAt(0);
+    return book.kdc ? book.kdc.split(".")[0].padStart(3, "0").charAt(0) : "";
   }
 
   function knownScope(scope) {
@@ -384,11 +404,12 @@
 
   // 같은 주제의 다른 책: 분류 번호가 가까운 순서로
   function sameSubject(book, limit) {
-    const digits = String(book.kdc).split(".")[0].padStart(3, "0");
+    if (!book.kdc) return [];
+    const digits = book.kdc.split(".")[0].padStart(3, "0");
     const scored = [];
     books.forEach(function (other) {
-      if (other === book) return;
-      const theirs = String(other.kdc).split(".")[0].padStart(3, "0");
+      if (other === book || !other.kdc) return;
+      const theirs = other.kdc.split(".")[0].padStart(3, "0");
       let same = 0;
       while (same < 3 && theirs.charAt(same) === digits.charAt(same)) same += 1;
       if (same === 0) return;
@@ -524,33 +545,50 @@
 
   /* 4. 화면에 쓰는 조각 ---------------------------------------- */
 
-  // 대출 상태 배지: "대출 가능" 또는 "대출 중"
+  // 대출 상태 배지: "대출 가능", "대출 중", 빌려 갈 수 없는 책만 남았으면 "도서관에서만".
+  // 목록에 대출 상태가 없으면(hasStatus가 false) 배지를 만들지 않고 null을 돌려줘요
+  const INSIDE = "도서관에서만";
+
   function statusBadge(book) {
-    const free = book.available > 0;
-    return L.el("span", "status " + (free ? "status--ok" : "status--out"), free ? "대출 가능" : "대출 중");
+    if (!hasStatus) return null;
+    if (book.available > 0) return L.el("span", "status status--ok", "대출 가능");
+    if (book.due.length > 0) return L.el("span", "status status--out", "대출 중");
+    return L.el("span", "status status--inside", INSIDE);
   }
 
   // 배지 옆에 덧붙이는 글: "3권 중 1권 남음", "2권 모두 남음", "12월 24일 반납 예정".
   // 한 권뿐인 책이 남아 있으면 덧붙이지 않아요
   function statusDetail(book) {
-    if (book.available === 0) return book.due[0] ? L.spokenDate(book.due[0], false) + " 반납 예정" : "";
+    if (!hasStatus) return "";
+    if (book.available === 0) {
+      if (book.due.length === 0) return "빌려 갈 수 없는 책이에요";
+      return book.due[0] ? L.spokenDate(book.due[0], false) + " 반납 예정" : "";
+    }
     if (book.available < book.copies) return book.copies + "권 중 " + book.available + "권 남음";
     return book.copies > 1 ? book.copies + "권 모두 남음" : "";
   }
 
-  // 권마다의 상태: [{ name: "1번 책", free: true, due: null }, ...]. 빌릴 수 있는 책부터 적어요
+  // 권마다의 상태: [{ name: "1번 책", state: "free", text: "대출 가능", due: null }, ...].
+  // 빌릴 수 있는 책, 도서관 안에서만 보는 책, 대출 중인 책 차례로 적어요
   function copyStates(book) {
     const list = [];
     for (let number = 1; number <= book.copies; number += 1) {
-      const free = number <= book.available;
-      list.push({ name: number + "번 책", free: free, due: free ? null : book.due[number - 1 - book.available] || null });
+      const lent = number - book.available - book.inside;      // 대출 중인 책 가운데 몇 번째인지
+      const state = number <= book.available ? "free" : lent <= 0 ? "inside" : "out";
+      list.push({
+        name: number + "번 책",
+        state: state,
+        text: state === "free" ? "대출 가능" : state === "inside" ? INSIDE : "대출 중",
+        due: state === "out" ? book.due[lent - 1] || null : null,
+      });
     }
     return list;
   }
 
   // 청구기호 라벨. 옆에 "청구기호"라는 이름이 따로 없는 곳에서는 withName을 true로 줘서
-  // 화면 낭독기가 "청구기호 811.6 ..."라고 읽게 해요
+  // 화면 낭독기가 "청구기호 811.6 ..."라고 읽게 해요. 청구기호가 없는 책은 null을 돌려줘요
   function callNumberLabel(book, withName) {
+    if (!book.callNumber) return null;
     const label = L.el("span", "callno", book.callNumber);
     if (withName) label.prepend(L.el("span", "visually-hidden", "청구기호 "));
     return label;
@@ -574,6 +612,7 @@
     statusDetail: statusDetail,
     copyStates: copyStates,
     callNumberLabel: callNumberLabel,
+    hasStatus: hasStatus,
     stateNote: stateNote,
   };
 })();

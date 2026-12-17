@@ -446,6 +446,10 @@
   padding-left: 1.4em;
 }
 
+.edit-other {                  /* 다른 화면으로 가는 링크 한 줄 */
+  margin-top: 2px;
+}
+
 .edit-reset {
   margin-top: 20px;
   padding-top: 12px;

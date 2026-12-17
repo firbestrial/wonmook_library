@@ -93,6 +93,11 @@
   color: var(--out);
 }
 
+.status--inside {              /* 도서관에서만: 빌려 갈 수 없는 책 */
+  background: var(--bg);
+  color: var(--text);
+}
+
 /* 청구기호 라벨 */
 .callno {
   display: inline-block;
@@ -720,6 +725,10 @@ details[open] .notice-chevron {
 .copy-out {
   font-weight: 600;
   color: var(--out);
+}
+
+.copy-inside {
+  font-weight: 600;
 }
 
 .book-actions {
