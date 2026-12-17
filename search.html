@@ -78,7 +78,8 @@
     </noscript>
 
     <!-- 검색 결과: 찾는 말이 있을 때만 보여요. search.js가 books.js에서 찾아 그려요.
-         결과 위의 줄에서 찾는 곳, 분류, 정렬, 대출 가능한 책만 보기를 고를 수 있어요 -->
+         결과 위의 줄에서 찾는 곳, 분류, 정렬, 대출 가능한 책만 보기를 고를 수 있어요.
+         결과가 많으면 앞의 것부터 보여 주고, 더 보기를 누르면 이어서 보여 줘요 -->
     <section class="section container" id="results" aria-label="검색 결과" hidden>
       <div class="result-tools">
         <p class="result-count" id="result-count" role="status"></p>
@@ -94,6 +95,10 @@
         </div>
       </div>
       <ul class="card result-list" id="result-list" role="list"></ul>
+      <div class="result-more" id="result-more" hidden>
+        <p class="small-note small-note--on-bg" id="result-more-note"></p>
+        <button class="button button--quiet" type="button" id="result-more-button">더 보기</button>
+      </div>
       <p class="small-note small-note--on-bg" id="sample-note"></p>
     </section>
   </main>

@@ -639,7 +639,8 @@
     if (!box) return;
     box.textContent = "";
 
-    const found = C.find(pick.title);
+    // 제목이 같은 책이 여럿이면 지은이가 맞는 책의 정보를 보여 줘요
+    const found = C.find(pick.title, { author: pick.author });
     const rows = el("dl", "info-rows");
     addInfo(rows, "지은이", pick.author);
 
