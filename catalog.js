@@ -52,6 +52,11 @@
   // "대출 가능" 같은 표시를 하지 않고, 도서관에서 확인해 달라고 안내해요
   const hasStatus = typeof LIBRARY_BOOKS_HAS_STATUS === "undefined" || LIBRARY_BOOKS_HAS_STATUS !== false;
 
+  // 책 목록을 읽지 않는 설정 페이지도 알 수 있게 적어 둬요 (prefs.js). 목록을 못 읽었을 때는 적지 않아요
+  if (typeof LIBRARY_BOOKS !== "undefined" && window.LibraryPrefs && window.LibraryPrefs.noteStatus) {
+    window.LibraryPrefs.noteStatus(hasStatus);
+  }
+
   const stateNote = !hasStatus
     ? (asOf ? "책 목록은 " + asOfText(asOf) + " 기준이에요. " : "") + "빌릴 수 있는지는 도서관에서 확인해 주세요."
     : asOf ? "대출 상태는 " + asOfText(asOf) + " 기준이에요." : "지금 보이는 책과 대출 상태는 예시 자료예요.";

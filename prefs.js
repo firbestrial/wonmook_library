@@ -6,6 +6,7 @@
 
    설정과 최근에 찾은 말은 이 기기의 브라우저(localStorage)에만 저장돼요.
    설정을 바꾸는 화면은 settings.html에 있어요.
+   책 목록에 대출 상태가 있는지도 여기에 적어 둬요. 책 목록을 읽지 않는 설정 화면이 봐요.
    ============================================================ */
 
 (function () {
@@ -142,8 +143,42 @@
     }
   }
 
+  /* 책 목록에 대출 상태가 들어 있는지.
+     책 목록을 읽는 페이지(자료 검색, 책 정보 같은 곳)가 알게 되면 적어 두고, 책 목록을 읽지 않는
+     설정 페이지가 그것을 봐요. 대출 상태가 없는 목록이면 "대출 가능한 책만 보기"처럼 쓸 데가 없는
+     칸(class="needs-status")을 화면이 그려지기 전에 감춰요. 감추는 규칙은 style.css에 있어요 */
+  var STATUS_KEY = "library-list-status";
+
+  // 적어 둔 것을 읽어요: true(대출 상태가 있음), false(없음), null(아직 모름)
+  function knownStatus() {
+    var saved = null;
+    try {
+      saved = window.localStorage.getItem(STATUS_KEY);
+    } catch (error) {
+      saved = null;               // 저장소를 못 쓰는 브라우저에서는 모르는 것으로
+    }
+    return saved === "yes" ? true : saved === "none" ? false : null;
+  }
+
+  function applyStatus(has) {
+    if (has === false) root.setAttribute("data-list-status", "none");
+    else root.removeAttribute("data-list-status");
+  }
+
+  // 책 목록을 읽은 페이지가 불러요. 이 화면에 바로 적용하고, 다음에 볼 수 있게 적어 둬요
+  function noteStatus(has) {
+    var value = has ? "yes" : "none";
+    try {
+      if (window.localStorage.getItem(STATUS_KEY) !== value) window.localStorage.setItem(STATUS_KEY, value);
+    } catch (error) {
+      /* 저장소를 못 쓰는 브라우저에서는 이 화면에서만 알아요 */
+    }
+    applyStatus(!!has);
+  }
+
   root.classList.add("js");       // 자바스크립트가 켜져 있다는 표시
   apply(read());
+  applyStatus(knownStatus());
 
   // 기기의 밝은 화면, 어두운 화면 설정이 바뀌면 바로 따라가요
   if (darkQuery && darkQuery.addEventListener) {
@@ -155,6 +190,7 @@
   // 다른 탭에서 설정을 바꿔도 따라가요
   window.addEventListener("storage", function (event) {
     if (event.key === KEY || event.key === null) apply(read());
+    if (event.key === STATUS_KEY || event.key === null) applyStatus(knownStatus());
   });
 
   window.LibraryPrefs = {
@@ -165,5 +201,7 @@
     readRecent: readRecent,
     addRecent: addRecent,
     clearRecent: clearRecent,
+    knownStatus: knownStatus,
+    noteStatus: noteStatus,
   };
 })();

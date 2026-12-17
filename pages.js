@@ -385,6 +385,19 @@
       show(P.read());
     });
 
+    // "대출 가능한 책만 보기"는 책 목록에 대출 상태가 있을 때만 쓸모가 있어요. 대출 상태가 없는 목록이면
+    // prefs.js가 그 칸을 감춰요. 이 페이지는 책 목록을 읽지 않으니, 다른 페이지가 적어 둔 것이 없을 때만
+    // 책 목록을 뒤늦게 불러서 알아봐요. 못 불러오면 그 칸은 그대로 보이고, 다음에 다시 알아봐요
+    if (P.knownStatus && P.knownStatus() === null) {
+      const list = document.createElement("script");
+      list.src = "books.js";
+      list.onload = function () {
+        if (typeof LIBRARY_BOOKS === "undefined") return;     // 파일은 왔는데 목록이 없어요(깨진 파일)
+        P.noteStatus(typeof LIBRARY_BOOKS_HAS_STATUS === "undefined" || LIBRARY_BOOKS_HAS_STATUS !== false);
+      };
+      document.head.appendChild(list);
+    }
+
     // 기기에서 이미 동작 줄이기를 켜 둔 사람에게는 그 사실을 알려 줘요
     if (motionHelp && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       motionHelp.textContent = "이 기기는 동작 줄이기가 켜져 있어서 움직임이 이미 꺼져 있어요.";
