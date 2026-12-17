@@ -357,9 +357,13 @@
     "(orientation: landscape) and (pointer: coarse) and (max-height: 560px)",
     "(max-height: 520px)",
     "(prefers-reduced-motion: reduce)",
+    "print",                                       // 종이에 뽑을 때
   ];
 
+  let printing = false;      // 인쇄할 화면을 그리는 동안
+
   function wantsStill() {
+    if (printing) return true;
     if (root.getAttribute("data-motion") === "reduce") return true;      // 설정의 움직임 줄이기
     if (!(window.CSS && CSS.supports && CSS.supports("overflow", "clip"))) return true;   // 화면에 붙이기가 안 되는 옛 브라우저
     return STILL_WHEN.some(function (query) {
@@ -606,6 +610,26 @@
     if ("MutationObserver" in window) {
       new MutationObserver(updateMode).observe(root, { attributes: true, attributeFilter: ["data-motion"] });
     }
+
+    // 인쇄: 브라우저가 인쇄할 화면을 그리기 직전에 멈춘 장면으로 바꾸고, 끝나면 보던 자리로 돌아와요.
+    // (멈춘 장면은 스크롤 장면보다 훨씬 짧아서, 그대로 두면 인쇄한 뒤에 보던 자리가 달라져요)
+    let scrollBeforePrint = 0;
+    window.addEventListener("beforeprint", function () {
+      if (!printing) scrollBeforePrint = window.scrollY;
+      printing = true;
+      updateMode();
+    });
+    window.addEventListener("afterprint", function () {
+      if (!printing) return;
+      printing = false;
+      updateMode();
+      window.scrollTo(0, scrollBeforePrint);
+      if (isScrub) {
+        readTarget();
+        shown = target;
+        draw(shown);
+      }
+    });
 
     // 장면이 화면 밖에 있을 때는 쉬어요
     if ("IntersectionObserver" in window) {
