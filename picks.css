@@ -560,6 +560,10 @@ main[data-page="picks"] .noscript {
   color: var(--ink);
 }
 
+.tome-info .where-note {
+  color: var(--ink-soft);
+}
+
 .tome-info .callno {
   padding: 0;
   background: transparent;

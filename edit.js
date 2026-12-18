@@ -52,7 +52,7 @@
 
   // 이 화면이 다루는 이름들. 여기에 없는 이름으로 적힌 값은 건드리지 않고 그대로 지켜요
   const KNOWN = {
-    top: ["monthlyPicks", "pickShelf", "events", "newBooks", "notices", "guide", "shelves", "places"],
+    top: ["monthlyPicks", "pickShelf", "events", "newBooks", "notices", "guide", "shelves", "shelfCells", "places"],
     pick: ["year", "month", "title", "author", "cover", "quote", "quoteFrom", "intro", "note", "together", "comments"],
     together: ["title", "author", "reason"],
     event: ["date", "title", "place", "desc"],
@@ -153,7 +153,7 @@
       }),
       guide: { id: "guide", loanNote: text(guide.loanNote), request: toLines(guide.request), more: rest(guide, KNOWN.guide) },
       // 이 화면에서 고치지 않는 것(책장 사진, 서가, 배치도)은 그대로 들고 있다가 파일에 다시 담아요
-      keep: { pickShelf: data.pickShelf, shelves: data.shelves, places: data.places, more: rest(data, KNOWN.top) },
+      keep: { pickShelf: data.pickShelf, shelves: data.shelves, shelfCells: data.shelfCells, places: data.places, more: rest(data, KNOWN.top) },
     };
   }
 
@@ -272,7 +272,7 @@
       "   차례",
       "    1. 이달의 책        4. 공지",
       "    2. 행사            5. 이용 안내",
-      "    3. 새로 들어온 책    6. 서가와 배치도",
+      "    3. 새로 들어온 책    6. 서가와 배치도 (실제 책장과 칸)",
       "   ============================================================ */",
       "",
       "const LIBRARY_DATA = {",
@@ -422,28 +422,74 @@
     // 6. 서가와 배치도: 이 화면에서는 고치지 않고 그대로 옮겨 적어요
     add(
       "  /* 6. 서가와 배치도. 내용 편집 화면에서는 바꾸지 않는 부분이에요.",
-      "        분류 번호가 from부터 to까지인 책이 그 서가에 있어요. 책 정보의 \"위치\"가 이걸 보고 정해져요.",
-      "        id는 주소에 쓰는 이름이라 영어와 숫자로만 적어요.",
-      "        map은 배치도에서의 자리예요. 가로 10칸, 세로 6줄짜리 모눈 위에",
-      "        col(왼쪽에서 몇째 칸), row(위에서 몇째 줄), wide(가로 몇 칸), tall(세로 몇 줄)로 적어요. */",
+      "        shelves는 책장이에요. 배치도에 그리고, 책 정보의 \"위치\"와 서가 지도에 이름이 나와요.",
+      "          id      주소에 쓰는 이름 (영어와 숫자). 칸 범위(shelfCells)의 앞부분과 같아요",
+      "          name    화면에 나오는 이름",
+      "          faces   양면 책장의 칸 수 (왼쪽 면과 오른쪽 면에 각각). 1칸이 위쪽 벽 쪽이에요",
+      "          wall    벽 책장. 칸 범위 없이 통으로 그려요. 시리즈물처럼 벽에 꽂힌 책이 있어서,",
+      "                  책 위치를 보여 줄 때마다 벽 책장에도 늘 불을 켜요",
+      "          map     배치도에서의 자리. 모눈 위에 col(왼쪽에서 몇째 칸), row(위에서 몇째 줄),",
+      "                  wide(가로 몇 칸), tall(세로 몇 줄)로 적어요. 모눈의 크기는 가장 먼 자리에 맞춰져요",
+      "        칸 범위(shelfCells)가 없으면 서가마다 적은 분류 번호 from~to로 책의 자리를 정해요. */",
       "  shelves: ["
     );
+    // 이름에서 번호를 뺀 부분("위쪽 벽", "가운데")이 바뀔 때마다 한 줄을 띄우고 무리 이름을 적어요
+    let group = null;
     list(content.keep.shelves).forEach(function (place) {
+      const key = place && place.name ? String(place.name).replace(/\s*\d+번\s*책장$/, "").trim() : "";
+      if (key && key !== group) {
+        const count = list(content.keep.shelves).filter(function (other) {
+          return other && other.name && String(other.name).replace(/\s*\d+번\s*책장$/, "").trim() === key;
+        }).length;
+        if (group !== null) add("");
+        add("    // " + key + " 책장 " + count + "개");
+        group = key;
+      }
       if (place && place.newBooks) {
         add("", "    // 새로 들어온 책(위 3번 목록)은 분류 번호와 상관없이 이 서가에 있다고 보여 줘요");
       }
       add("    " + literal(place) + ",");
     });
-    add(
-      "  ],",
-      "",
-      "  // 배치도에 함께 그리는 곳 (서가가 아닌 곳)",
-      "  places: ["
-    );
-    list(content.keep.places).forEach(function (place) {
-      add("    " + literal(place) + ",");
-    });
     add("  ],");
+
+    // 가운데 책장의 칸 범위: 칸 하나에 한 줄, 책장이 바뀔 때 한 줄을 띄워요
+    const cells = content.keep.shelfCells;
+    if (cells && typeof cells === "object" && !Array.isArray(cells)) {
+      add(
+        "",
+        "  /* 가운데 책장의 칸마다 꽂혀 있는 책의 청구기호 범위: s(처음 책)부터 e(끝 책)까지.",
+        "     이름은 책장 id 뒤에 면(L 왼쪽, R 오른쪽)과 칸 번호를 붙여요(F01-L1).",
+        "     서가 위치 입력 화면에서 복사한 cells를 그대로 붙여 넣으면 돼요(벽 책장 칸은 쓰지 않아요).",
+        "     청구기호는 앞의 분류 번호를 숫자로 먼저 견주고, 같으면 뒷부분을 가나다순으로 견줘요.",
+        "     두 칸 사이에 드는 책은 앞 칸에 있다고 보여 줘요. 청구기호가 숫자로 시작하지 않거나 맨 앞 칸보다",
+        "     앞인 책은 벽 책장에 있다고 보여 줘요. 책 자리를 보여 줄 때는 늘 벽 책장에도 불을 켜요. */",
+        "  shelfCells: {"
+      );
+      let bookcase = null;
+      Object.keys(cells).forEach(function (code) {
+        const owner = String(code).split("-")[0];
+        if (bookcase !== null && owner !== bookcase) add("");
+        bookcase = owner;
+        add("    " + quote(code) + ": " + literal(cells[code]) + ",");
+      });
+      add("  },");
+    } else if (cells !== undefined) {
+      add("", "  shelfCells: " + literal(cells) + ",");
+    }
+
+    add(
+      "",
+      "  // 배치도에 함께 그리는 곳 (서가가 아닌 곳: 입구, 대출대 같은 곳). 자리는 shelves의 map과 같이 적어요"
+    );
+    if (list(content.keep.places).length === 0) {
+      add("  places: [],");
+    } else {
+      add("  places: [");
+      list(content.keep.places).forEach(function (place) {
+        add("    " + literal(place) + ",");
+      });
+      add("  ],");
+    }
 
     // 그 밖에 적혀 있던 값
     Object.keys(content.keep.more || {}).forEach(function (name, index) {

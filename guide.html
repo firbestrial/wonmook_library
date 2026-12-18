@@ -102,8 +102,9 @@
       </div>
     </section>
 
-    <!-- 3. 서가 지도: 배치도와 분류 번호 범위표. 내용은 data.js의 shelves와 places.
-         책 정보에서 "서가 위치 보기"를 누르면 그 서가가 배치도와 표에 파랗게 표시돼요 -->
+    <!-- 3. 서가 지도: 배치도와 책장마다의 분류 번호 범위표. 내용은 data.js의 shelves와 shelfCells.
+         책 정보에서 "서가 위치 보기"를 누르면 그 칸이 배치도와 표에 파랗게 표시되고,
+         시리즈물이 있을 수 있는 벽 책장에도 불이 켜져요 -->
     <section class="section container guide-section" id="map" aria-labelledby="map-title">
       <div class="section-head reveal-item">
         <h2 id="map-title">서가 지도</h2>
@@ -111,17 +112,18 @@
       <p class="map-here" id="map-here" role="status"></p>
       <div class="card guide-card floor-card reveal-item">
         <div class="floor" id="floor" role="img" aria-label="도서관 배치도"></div>
+        <div class="case-zoom" id="case-zoom" hidden></div>
       </div>
       <div class="card guide-card reveal-item">
         <table class="range-table">
-          <caption class="visually-hidden">서가마다 꽂혀 있는 책의 분류 번호</caption>
+          <caption class="visually-hidden">책장마다 꽂혀 있는 책의 분류 번호</caption>
           <thead>
-            <tr><th scope="col">서가</th><th scope="col">분류 번호</th><th scope="col">어떤 책</th></tr>
+            <tr><th scope="col">책장</th><th scope="col">분류 번호</th><th scope="col">어떤 책</th></tr>
           </thead>
           <tbody id="range-rows"></tbody>
         </table>
       </div>
-      <p class="small-note small-note--on-bg">서가 배치와 분류 번호 범위는 예시예요.</p>
+      <p class="small-note small-note--on-bg">가운데 책장의 칸은 위쪽 벽 쪽부터 1칸, 2칸, 3칸, 4칸이에요. 벽 책장은 칸을 나누지 않았어요.</p>
     </section>
   </main>
 

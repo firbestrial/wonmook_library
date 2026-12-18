@@ -164,6 +164,15 @@
   font-weight: 500;
 }
 
+/* 위치 칸 아래의 한 줄: "시리즈물은 벽 책장에 있을 수도 있어요." */
+.where-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 /* 예시 자료라는 안내처럼 작게 덧붙이는 글 */
 .small-note {
   font-size: 0.875rem;
@@ -858,11 +867,28 @@ details[open] .notice-chevron {
   font-weight: 700;
 }
 
-/* 배치도: 가로 10칸, 세로 6줄 모눈 위에 서가를 올려요 */
+/* 배치도: data.js의 map(col, row, wide, tall)을 모눈 위에 올려요.
+   모눈의 칸 수(--floor-cols, --floor-rows)는 가장 먼 자리에 맞춰 pages.js가 정해요 */
+:root {
+  --lamp: #FFD27A;                    /* 불을 켠 벽 책장 */
+  --lamp-edge: #A86F00;               /* 그 테두리: 바탕과 3:1 넘게 */
+  --lamp-glow: rgba(255, 190, 60, 0.7);
+  --lamp-ink: #4A3300;                /* 불 켠 책장 위의 번호 */
+}
+
+@media screen {
+  html[data-theme="dark"] {
+    --lamp: #F0B84F;
+    --lamp-edge: #FFD98C;
+    --lamp-glow: rgba(240, 184, 79, 0.55);
+    --lamp-ink: #2A1C00;
+  }
+}
+
 .floor {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  grid-template-rows: repeat(6, minmax(48px, auto));
+  grid-template-columns: repeat(var(--floor-cols, 10), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--floor-rows, 6), minmax(48px, auto));
   gap: 8px;
   padding: 16px;
   border-radius: 16px;
@@ -896,6 +922,139 @@ details[open] .notice-chevron {
   background: var(--accent);
   box-shadow: none;
   color: var(--on-accent);
+}
+
+/* 실제 배치: 책장이 많아서 모눈을 촘촘하게 하고, 책장 사이는 책장마다 조금씩 띄워요 */
+.floor--real {
+  grid-template-rows: repeat(var(--floor-rows, 6), 22px);
+  gap: 0;
+  padding: 14px 12px 10px;
+}
+
+.floor-wall {                  /* 벽 책장: 단을 나누지 않고 통으로 */
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  margin: 1px;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+
+.floor-wall.is-lit {           /* 책 자리를 보여 줄 때마다 켜는 불 */
+  background: var(--lamp);
+  box-shadow: inset 0 0 0 1px var(--lamp-edge), 0 0 10px 1px var(--lamp-glow);
+}
+
+.floor-num {                   /* 배치도는 그림이라 번호는 글자 크기 설정과 상관없이 같은 크기 (표에 같은 번호가 글로 있어요) */
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.floor-wall.is-lit .floor-num {
+  color: var(--lamp-ink);
+}
+
+.floor-case {                  /* 가운데 양면 책장: 왼쪽 면과 오른쪽 면, 위에서부터 1칸 */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--cells, 4), minmax(0, 1fr));
+  gap: 1px;
+  min-width: 0;
+  margin: 3px 0 2px;
+  padding: 1px;
+  border-radius: 5px;
+  background: var(--field-line);   /* 칸 사이의 선과 테두리 */
+}
+
+.floor-cell {
+  min-width: 0;
+  border-radius: 2px;
+  background: var(--card);
+}
+
+.floor-case.is-here {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.floor-cell.is-here {          /* 찾는 책이 있는 칸 */
+  background: var(--accent);
+}
+
+.floor-case-num {              /* 가운데 책장 아래의 번호 */
+  display: grid;
+  place-items: start center;
+  padding-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted-on-bg);
+}
+
+/* 찾는 책이 있는 책장을 크게 그린 표: 칸마다 청구기호 범위, 찾는 칸은 파랗게 */
+.case-zoom {
+  margin-top: 16px;
+}
+
+.case-zoom-table {
+  width: 100%;
+  max-width: 560px;
+  border-collapse: separate;
+  border-spacing: 6px;
+  table-layout: fixed;
+}
+
+.case-zoom-table caption {
+  padding: 0 6px 2px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.case-zoom-table th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.case-zoom-table thead td,
+.case-zoom-table tbody th {
+  width: 3.4em;
+}
+
+.case-zoom-table td {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.case-zoom-table thead td {
+  background: none;
+}
+
+.case-zoom-table td.is-here {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+/* 표에서 불을 켠 벽 책장 줄: 이름 앞에 작은 불 */
+.range-table tr.is-lit th::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 8px 0 0;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 0 1px var(--lamp-edge), 0 0 6px 1px var(--lamp-glow);
+  vertical-align: 0.05em;
 }
 
 .map-here {
@@ -1144,19 +1303,51 @@ details[open] .notice-chevron {
     font-size: min(0.75rem, 3.3vw);
   }
 
+  .floor--real {
+    grid-template-rows: repeat(var(--floor-rows, 6), 16px);
+    gap: 0;
+    padding: 10px 6px 8px;
+  }
+
+  .floor-case {
+    margin: 2px 0 1px;
+    border-radius: 3px;
+  }
+
+  .floor-num,
+  .floor-case-num {
+    font-size: min(12px, 2.6vw);
+  }
+
   /* 설정 */
   .setting {
     padding: 22px 20px 24px;
   }
 }
 
+@media (max-width: 560px) {
+  .floor-num {                 /* 벽 책장이 너무 좁아서 번호는 표와 글로만 */
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
+  .range-table tbody th {      /* "가운데 10번 책장"이 길면 두 줄로 */
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+
   .book-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .range-table .range-label {
     font-size: 0.9375rem;
+  }
+
+  .range-table .range-numbers {   /* 긴 범위는 ~ 뒤에서 줄을 바꿔요 */
+    white-space: normal;
   }
 }
 
@@ -1249,7 +1440,21 @@ details[open] .notice-chevron {
   }
 
   .floor {
-    grid-template-rows: repeat(6, minmax(40px, auto));
+    grid-template-rows: repeat(var(--floor-rows, 6), minmax(40px, auto));
+  }
+
+  .floor--real {
+    grid-template-rows: repeat(var(--floor-rows, 6), 18px);
+    break-inside: avoid;
+  }
+
+  .floor-num {                 /* 종이에서는 좁은 종이에도 번호를 다 찍어요 (vw는 종이의 폭) */
+    display: inline;
+    font-size: min(12px, 1.8vw);
+  }
+
+  .case-zoom {
+    break-inside: avoid;
   }
 
   /* 카드나 줄 하나가 두 쪽에 걸쳐 잘리지 않게, 제목만 쪽 맨 아래에 남지 않게 해요.
@@ -1273,5 +1478,9 @@ details[open] .notice-chevron {
 
   .small-note--on-bg {         /* 카드 아래에 덧붙인 글은 그 카드와 같은 쪽에 */
     break-before: avoid;
+  }
+
+  #map {                       /* 서가 지도는 새 쪽에서: 배치도와 찾는 책장이 한 쪽에 모여요 */
+    break-before: page;
   }
 }

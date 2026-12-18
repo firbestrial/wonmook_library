@@ -625,7 +625,7 @@
     addInfo(rows, "ISBN", book.isbn);
     addInfo(rows, "청구기호", C.callNumberLabel(book, false));
     if (book.shelf) {
-      addInfo(rows, "위치", book.shelfName + (book.shelf.label ? " (" + book.shelf.label + ")" : ""));
+      addInfo(rows, "위치", C.whereLine(book.shelf));
     }
 
     const badge = C.statusBadge(book);

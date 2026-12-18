@@ -212,39 +212,93 @@
       });
     }
 
-    // 분류 번호 범위표
+    // 책장마다의 분류 번호 범위표. 벽 책장은 칸 범위가 없어서 한 줄로 묶어요
     const table = document.getElementById("range-rows");
     const shelves = data.shelves || [];
+    const walls = shelves.filter(function (shelf) {
+      return shelf.wall;
+    });
     if (table && C) {
-      shelves.forEach(function (shelf) {
+      const addRow = function (id, name, numbers, label) {
         const row = document.createElement("tr");
-        row.id = "row-" + shelf.id;
-        const name = el("th", null, C.shelfName(shelf));
-        name.scope = "row";
-        row.append(
-          name,
-          el("td", "range-numbers", C.shelfRange(shelf) || "모든 번호"),
-          el("td", "range-label", shelf.label || "")
-        );
+        row.id = "row-" + id;
+        const head = el("th", null, name);
+        head.scope = "row";
+        // "199.1~325.04"처럼 긴 범위는 좁은 화면에서 ~ 뒤에서 줄을 바꿀 수 있게 해요
+        const range = el("td", "range-numbers");
+        numbers.split("~").forEach(function (part, index) {
+          if (index > 0) range.append("~", document.createElement("wbr"));
+          range.append(part);
+        });
+        row.append(head, range, el("td", "range-label", label));
         table.append(row);
+      };
+      shelves.forEach(function (shelf) {
+        if (shelf.wall) return;
+        addRow(shelf.id, C.shelfName(shelf), C.shelfRange(shelf) || "모든 번호", shelf.label || C.shelfClasses(shelf));
       });
+      if (walls.length) addRow("wall", "벽 책장", "칸 범위 없음", "시리즈물이 있을 수 있어요");
     }
 
-    // 배치도: data.js의 map(col, row, wide, tall)을 모눈 위의 자리로 옮겨요
+    // 배치도: data.js의 map(col, row, wide, tall)을 모눈 위의 자리로 옮겨요.
+    // 모눈의 칸 수는 가장 먼 자리에 맞춰요
     const floor = document.getElementById("floor");
     if (floor) {
-      const spots = [];        // 배치도에 놓은 것들: { name, map }
+      const spots = [];        // 예전 모양의 배치도에 놓은 것들: { name, map }
+      let cols = 1, rows = 1;
       const place = function (node, map) {
         node.style.gridColumn = map.col + " / span " + (map.wide || 1);
         node.style.gridRow = map.row + " / span " + (map.tall || 1);
+        cols = Math.max(cols, map.col + (map.wide || 1) - 1);
+        rows = Math.max(rows, map.row + (map.tall || 1) - 1);
+      };
+      // 책장 바로 아래 줄에 번호를 달아요. 좁은 화면에서도 번호가 들어가게 양옆 통로까지 써요
+      const placeBelow = function (node, map) {
+        const from = Math.max(1, map.col - 1);
+        node.style.gridColumn = from + " / " + (map.col + (map.wide || 1) + 1);
+        node.style.gridRow = String(map.row + (map.tall || 1));
+        rows = Math.max(rows, map.row + (map.tall || 1));
+      };
+      // 책장 번호: "위쪽 벽 7번 책장"의 7
+      const numberOf = function (shelf) {
+        const found = /(\d+)\D*$/.exec(shelf.name || shelf.id);
+        return found ? String(Number(found[1])) : shelf.short || shelf.id;
       };
       shelves.forEach(function (shelf) {
         if (!shelf.map) return;
-        const spot = el("div", "floor-spot", shelf.short || shelf.id);
-        spot.id = "spot-" + shelf.id;
-        place(spot, shelf.map);
-        floor.append(spot);
-        spots.push({ name: shelf.short || shelf.id, map: shelf.map });
+        if (shelf.wall) {
+          // 벽 책장: 단을 나누지 않고 통으로
+          const spot = el("div", "floor-wall");
+          spot.id = "spot-" + shelf.id;
+          spot.append(el("span", "floor-num", numberOf(shelf)));
+          place(spot, shelf.map);
+          floor.append(spot);
+        } else if (shelf.faces) {
+          // 가운데 양면 책장: 왼쪽 면과 오른쪽 면에 칸이 faces개씩. 1칸이 위쪽
+          const spot = el("div", "floor-case");
+          spot.id = "spot-" + shelf.id;
+          spot.style.setProperty("--cells", shelf.faces);
+          ["L", "R"].forEach(function (face, side) {
+            for (let cell = 1; cell <= shelf.faces; cell += 1) {
+              const box = el("span", "floor-cell");
+              box.id = "cell-" + shelf.id + "-" + face + cell;
+              box.style.gridColumn = String(side + 1);
+              box.style.gridRow = String(cell);
+              spot.append(box);
+            }
+          });
+          place(spot, shelf.map);
+          floor.append(spot);
+          const label = el("span", "floor-case-num", numberOf(shelf));
+          placeBelow(label, shelf.map);
+          floor.append(label);
+        } else {
+          const spot = el("div", "floor-spot", shelf.short || shelf.id);
+          spot.id = "spot-" + shelf.id;
+          place(spot, shelf.map);
+          floor.append(spot);
+          spots.push({ name: shelf.short || shelf.id, map: shelf.map });
+        }
       });
       (data.places || []).forEach(function (item) {
         if (!item.map) return;
@@ -253,12 +307,90 @@
         floor.append(spot);
         spots.push({ name: item.label, map: item.map });
       });
-      floorLabel = describeFloor(spots);
+      floor.style.setProperty("--floor-cols", cols);
+      floor.style.setProperty("--floor-rows", rows);
+      const real = shelves.some(function (shelf) {
+        return shelf.wall || shelf.faces;
+      });
+      if (real) floor.classList.add("floor--real");
+      floorLabel = real ? describeBookcases(shelves) : describeFloor(spots);
       floor.setAttribute("aria-label", floorLabel);
     }
   }
 
-  // 배치도를 볼 수 없는 사람을 위해, 어디에 무엇이 있는지를 글로 적어요.
+  // 실제 배치를 글로: "도서관 배치도. 위쪽 벽 책장 24개(왼쪽부터 1번~24번), 가운데 책장 11개, ..."
+  // 책장 이름에서 번호를 뺀 부분("위쪽 벽", "가운데")으로 묶어요
+  function describeBookcases(shelves) {
+    const groups = [];
+    shelves.forEach(function (shelf) {
+      const key = String(shelf.name || shelf.id).replace(/\s*\d+번\s*책장$/, "").trim();
+      let group = groups.filter(function (item) {
+        return item.key === key;
+      })[0];
+      if (!group) {
+        group = { key: key, count: 0, faces: 0 };
+        groups.push(group);
+      }
+      group.count += 1;
+      group.faces = Math.max(group.faces, shelf.faces || 0);
+    });
+    const parts = groups.map(function (group) {
+      return group.key + " 책장 " + group.count + "개";
+    });
+    const faces = groups.filter(function (group) {
+      return group.faces;
+    });
+    let text = "도서관 배치도. " + parts.join(", ") + "가 있어요. 번호는 왼쪽부터, 옆 벽은 위에서부터 세요.";
+    if (faces.length) {
+      text += " " + faces[0].key + " 책장은 양면 책장이라 왼쪽 면과 오른쪽 면에 칸이 " + faces[0].faces + "개씩 있고, 위쪽 벽 쪽이 1칸이에요.";
+    }
+    return text;
+  }
+
+  // 찾는 책이 있는 책장을 크게: 칸마다 꽂힌 책의 청구기호 범위를 적은 표. 찾는 칸은 파랗게.
+  // 배치도의 칸은 휴대폰에서 아주 가늘어서, 어느 면의 몇째 칸인지는 이 표로 봐요
+  function showBookcase(zoom, spot) {
+    const bookcase = spot.bookcase;
+    const cells = data.shelfCells || {};
+    if (!bookcase.faces) return;
+    const table = el("table", "case-zoom-table");
+    table.append(el("caption", null, bookcase.name + "의 칸"));
+    const head = document.createElement("tr");
+    head.append(el("td"));
+    ["왼쪽 면", "오른쪽 면"].forEach(function (name) {
+      const th = el("th", null, name);
+      th.scope = "col";
+      head.append(th);
+    });
+    const thead = document.createElement("thead");
+    thead.append(head);
+    const body = document.createElement("tbody");
+    for (let cell = 1; cell <= bookcase.faces; cell += 1) {
+      const row = document.createElement("tr");
+      const name = el("th", null, cell + "칸");
+      name.scope = "row";
+      row.append(name);
+      ["L", "R"].forEach(function (face) {
+        const id = bookcase.id + "-" + face + cell;
+        const range = cells[id];
+        const box = el("td");
+        if (range && range.s && range.e) {
+          box.append(String(range.s), " ~", document.createElement("wbr"), " " + String(range.e));
+        }
+        if (id === spot.id) {
+          box.className = "is-here";
+          box.append(el("span", "visually-hidden", " (찾는 칸)"));
+        }
+        row.append(box);
+      });
+      body.append(row);
+    }
+    table.append(thead, body);
+    zoom.append(table);
+    zoom.hidden = false;
+  }
+
+  // 배치도를 볼 수 없는 사람을 위해, 어디에 무엇이 있는지를 글로 적어요. (칸 범위가 없는 예전 모양의 배치도)
   // "도서관 배치도. 위에서부터 첫째 줄: 창가 자리. 둘째 줄: A1, A2, ..."
   function describeFloor(spots) {
     const ORDER = ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째", "일곱째", "여덟째"];
@@ -285,30 +417,68 @@
     return "도서관 배치도. 위에서부터 " + lines.join(" ") + " 줄마다 왼쪽에서 오른쪽 순서예요.";
   }
 
-  // 책 정보에서 "서가 위치 보기"로 넘어오면(guide.html#shelf-C1) 그 서가를 배치도에서도, 표에서도 표시해요.
-  // (배치도의 칸에는 spot-C1이라는 다른 이름표를 붙였어요. 주소와 이름표가 같으면 브라우저가 그 칸으로
-  //  바로 내려가 버려서, 위에 있는 안내 글이 화면 밖으로 밀려나요)
+  // 책 정보에서 "서가 위치 보기"로 넘어오면(guide.html#shelf-F07-L3) 그 칸을 배치도에서도, 표에서도 표시해요.
+  // 시리즈물은 벽 책장에 있을 수도 있어서, 책 자리를 보여 줄 때마다 벽 책장에도 늘 불을 켜요.
+  // (배치도의 칸에는 cell-F07-L3, spot-F07이라는 다른 이름표를 붙였어요. 주소와 이름표가 같으면
+  //  브라우저가 그 칸으로 바로 내려가 버려서, 위에 있는 안내 글이 화면 밖으로 밀려나요)
   function pointAtShelf() {
-    document.querySelectorAll(".is-here").forEach(function (old) {
-      old.classList.remove("is-here");
+    document.querySelectorAll(".is-here, .is-lit").forEach(function (old) {
+      old.classList.remove("is-here", "is-lit");
     });
     const here = document.getElementById("map-here");
     const floor = document.getElementById("floor");
+    const zoom = document.getElementById("case-zoom");
     if (here) here.textContent = "";
     if (floor) floor.setAttribute("aria-label", floorLabel);
+    if (zoom) {
+      zoom.hidden = true;
+      zoom.textContent = "";
+    }
 
-    const match = /^#shelf-([A-Za-z0-9]+)$/.exec(window.location.hash);
-    if (!match) return;
-    const spot = document.getElementById("spot-" + match[1]);
-    const row = document.getElementById("row-" + match[1]);
-    if (!spot || !row) return;
-    spot.classList.add("is-here");
-    row.classList.add("is-here");
-    const name = row.querySelector("th").textContent;
-    if (here) here.textContent = "찾는 책은 " + name + "에 있어요. 배치도와 표에 파랗게 표시했어요.";
-    if (floor) floor.setAttribute("aria-label", floorLabel + " 지금 표시한 곳: " + name + ".");
+    const C = window.Catalog;
+    const match = /^#shelf-([A-Za-z0-9-]+)$/.exec(window.location.hash);
+    if (!match || !C) return;
+    const spot = C.placeById(match[1]);
+    if (!spot) return;
+    const mark = function (id, name) {
+      const node = document.getElementById(id);
+      if (node) node.classList.add(name);
+      return node;
+    };
+
+    let message = "";
+    let lit = "";
+    if (spot.wall) {
+      mark("row-wall", "is-here");
+      message = "이 책은 가운데 책장의 칸 범위에 없어서 벽 책장에 있을 거예요. 배치도의 벽 책장에 모두 불을 켰어요.";
+    } else if (spot.bookcase) {
+      mark("spot-" + spot.bookcase.id, "is-here");
+      if (spot.cell) mark("cell-" + spot.id, "is-here");
+      mark("row-" + spot.bookcase.id, "is-here");
+      message = "찾는 책은 " + spot.name + "에 있어요. 배치도와 표에 파랗게 표시했어요.";
+      if (zoom) showBookcase(zoom, spot);
+    } else {
+      // 칸 범위가 없는 예전 모양의 서가
+      if (!document.getElementById("spot-" + spot.id)) return;
+      mark("spot-" + spot.id, "is-here");
+      mark("row-" + spot.id, "is-here");
+      message = "찾는 책은 " + C.shelfName(spot) + "에 있어요. 배치도와 표에 파랗게 표시했어요.";
+    }
+    if (C.walls.length) {
+      C.walls.forEach(function (wall) {
+        mark("spot-" + wall.id, "is-lit");
+      });
+      if (!spot.wall) {
+        mark("row-wall", "is-lit");
+        message += " 시리즈물은 벽 책장에 있을 수도 있어서, 벽 책장에도 불을 켰어요.";
+      }
+      lit = " 불을 켠 곳: 벽 책장 " + C.walls.length + "개 모두.";
+    }
+    const name = spot.wall ? "벽 책장" : spot.name || C.shelfName(spot);
+    if (here) here.textContent = message;
+    if (floor) floor.setAttribute("aria-label", floorLabel + " 지금 표시한 곳: " + name + "." + lit);
     const section = document.getElementById("map");
-    (section || spot).scrollIntoView({ block: "start" });
+    if (section) section.scrollIntoView({ block: "start" });
   }
 
 

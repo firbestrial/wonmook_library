@@ -425,7 +425,7 @@
     if (found) {
       addInfo(rows, "출판사", found.publisher);
       addInfo(rows, "청구기호", C.callNumberLabel(found, false));
-      if (found.shelf) addInfo(rows, "위치", found.shelfName + (found.shelf.label ? " (" + found.shelf.label + ")" : ""));
+      if (found.shelf) addInfo(rows, "위치", C.whereLine(found.shelf));
       const badge = C.statusBadge(found);        // 책 목록에 대출 상태가 없으면 이 줄은 나오지 않아요
       if (badge) {
         const line = el("div", "status-line");
