@@ -627,11 +627,11 @@
       window.setTimeout(function () {
         scene.classList.add("is-open");
         slotBox.classList.remove("is-pulling");
-        spread.hidden = false;
         spread.classList.remove("is-rising");
+        spread.hidden = false;
+        bringIntoView(bookBox, closeButton || bookBox, true);   // 떠오르기 전에 재요 (떠오르는 동안은 24px 아래에 있어요)
         void spread.offsetWidth;                   // 움직임을 처음부터 다시 하게
         spread.classList.add("is-rising");
-        bringIntoView(bookBox, closeButton || bookBox, true);
         focusTitle();
       }, 300);
       return;
