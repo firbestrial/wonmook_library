@@ -1,17 +1,22 @@
 /* ============================================================
-   picks.js  이달의 책 페이지를 그리고, 책장에서 책을 꺼내는 장면을 움직여요.
+   picks.js  이달의 책 페이지를 그리고, 책장에서 책을 꺼내 펼치는 움직임을 맡아요.
 
-   내용은 data.js의 monthlyPicks에 있어요. 달 버튼을 누르면 그 달의 책으로 바뀌어요.
+   내용은 data.js의 monthlyPicks, 책장 그림은 data.js의 pickShelf에 있어요.
+   달 버튼을 누르면 그 달의 책으로 바뀌어요.
    data.js, books.js, main.js, catalog.js 다음에 불러요.
 
-   장면은 그림이나 영상 없이 코드로 그려요. 스크롤 영상이 준비되면 책장(2번)만 바꾸면 돼요.
+   책장의 이달의 책을 누르면:
+    - 넓은 화면: 책이 책장에서 빠져나와 화면 가운데로 날아오고, 표지가 열려 펼친 책이 돼요.
+    - 휴대폰 등 좁거나 낮은 화면: 책을 위로 빼내고, 책장 아래에 펼친 책이 떠올라요.
+    - 움직임 줄이기가 켜져 있으면: 움직임 없이 바로 펼쳐요.
+   펼친 책의 왼쪽 쪽은 도서 정보, 오른쪽 쪽은 책 설명이에요. "책장에 다시 꽂기"로 덮어요.
 
    차례
-    0. 준비                     5. 책 정보
-    1. 달 고르기                 6. 함께 읽으면 좋은 책
-    2. 책장 그리기               7. 한 줄 감상
-    3. 책과 글 그리기             8. 한 달 치를 모두 그리기
-    4. 스크롤 장면 움직이기
+    0. 준비                       5. 펼치기와 덮기
+    1. 달 고르기                   6. 함께 읽으면 좋은 책
+    2. 책장 그리기                 7. 한 줄 감상
+    3. 꽂혀 있는 책                8. 한 달 치를 모두 그리기
+    4. 펼친 책의 내용
    ============================================================ */
 
 (function () {
@@ -25,14 +30,20 @@
   const el = L.el;
   const root = document.documentElement;
 
+  const main = document.getElementById("main");
   const scene = document.getElementById("scene");
-  const stage = document.getElementById("scene-stage");
+  const stage = document.getElementById("tome-stage");
+  const view = document.getElementById("tome-view");
   const shelf = document.getElementById("shelf");
-  const book = document.getElementById("scene-book");
-  const hint = document.getElementById("scene-hint");
-  const textBox = document.getElementById("scene-texts");
-  const progress = document.getElementById("scene-progress");
-  if (!scene || !stage || !shelf || !book || !textBox) return;
+  const slotBox = document.getElementById("tome-slot");
+  const spread = document.getElementById("info");
+  const bookBox = document.getElementById("tome-book");
+  const titleNode = document.getElementById("tome-title");
+  const authorNode = document.getElementById("tome-author");
+  const infoBox = document.getElementById("pick-info");
+  const aboutBox = document.getElementById("tome-about");
+  const closeButton = document.getElementById("tome-close");
+  if (!main || !scene || !stage || !view || !shelf || !slotBox || !spread || !bookBox || !titleNode || !infoBox || !aboutBox) return;
 
   // 이달의 책 목록 (최근 달부터). 한 권만 적는 예전 방식도 읽어요
   const picks = L.sortedPicks();
@@ -42,9 +53,19 @@
   }
 
   let current = null;        // 지금 보여 주는 달의 책
+  let isOpen = false;        // 책을 펼쳤는지
+  let motion = null;         // 지금 움직이는 중이면 그 움직임
 
   function clamp(value) {
     return value < 0 ? 0 : value > 1 ? 1 : value;
+  }
+
+  function between(value, low, high) {
+    return Math.min(Math.max(value, low), high);
+  }
+
+  function mix(from, to, amount) {
+    return from + (to - from) * amount;
   }
 
   // 0에서 1로 부드럽게 (처음과 끝이 느려요)
@@ -59,8 +80,27 @@
     return 1 - Math.pow(1 - t, 3);
   }
 
+  // 0에서 1로, 처음과 끝이 더 느려요 (표지가 열릴 때)
+  function easeInOut(value) {
+    const t = clamp(value);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
   function keyOf(pick) {
     return pick.year + "-" + String(pick.month).padStart(2, "0");
+  }
+
+  // 움직여도 되는지: 기기나 설정의 움직임 줄이기가 꺼져 있을 때만
+  function mayMove() {
+    if (root.getAttribute("data-motion") === "reduce") return false;
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  // 넓은 화면: 책장 앞에서 펼쳐요. picks.css의 9번과 같은 조건이에요
+  const WIDE = "screen and (min-width: 900px) and (min-height: 620px)";
+
+  function isWide() {
+    return window.matchMedia(WIDE).matches;
   }
 
 
@@ -116,11 +156,10 @@
 
   /* 2. 책장 그리기 ---------------------------------------------
      책장은 두 가지예요.
-      - 사진 책장: data.js의 pickShelf에 그림 파일이 적혀 있으면 그 그림을 깔고,
-        그림 속 빈자리에 이달의 책을 꽂아요.
-      - 그린 책장: 그림 파일이 없거나 불러오지 못하면, 책등을 하나씩 만들어 세 줄로 꽂아요.
-        두께, 키, 색은 정해진 순서로 뽑아서 열 때마다 같은 책장이 나와요.
-     어느 쪽이든 이달의 책이 꽂혀 있는 자리(.slot)가 하나 있어요. */
+      - 사진 책장: data.js의 pickShelf에 그림이 적혀 있으면 그 그림을 깔고,
+        그림 속 빈자리(slot)에 이달의 책을 꽂아요.
+      - 그린 책장: 그림이 없거나 불러오지 못하면, 책등을 하나씩 만들어 세 줄로 꽂아요.
+     그림은 화면을 꽉 채우게 커지고, 이달의 책 자리가 가운데쯤 오도록 넘치는 쪽을 잘라요. */
 
   // 씨앗 숫자가 같으면 늘 같은 순서로 나오는 무작위 수
   function makeRandom(seed) {
@@ -133,54 +172,47 @@
     };
   }
 
-  let sharpLayer = null;     // 또렷한 책장
-  let softLayer = null;      // 미리 흐리게 해 둔 사본
-  let veil = null;
-  let slot = null;           // 또렷한 책장에서, 꽂혀 있는 책등이 차지하는 자리
   let photo = null;          // 사진 책장일 때: data.js의 pickShelf. 그린 책장이면 null
+  let photos = [];           // 또렷한 그림과 흐린 그림
+  let drawnSlot = null;      // 그린 책장의 빈자리
+  let softLayer = null;
+  let veil = null;
 
   function buildShelf() {
+    shelf.textContent = "";
+    photos = [];
+    drawnSlot = null;
     const wanted = data.pickShelf;
-    if (wanted && wanted.image && wanted.width > 0 && wanted.height > 0 && wanted.slot) {
+    const slot = wanted && wanted.slot;
+    if (wanted && wanted.image && wanted.width > 0 && wanted.height > 0 && slot && slot.height > 0) {
       buildPhotoShelf(wanted);
     } else {
       buildDrawnShelf();
     }
-  }
-
-  // 그림에서 보여 줄 곳: [가로 %, 세로 %] → "50% 30%"
-  function focusText(focus, fallback) {
-    const list = Array.isArray(focus) && focus.length === 2 ? focus : fallback;
-    return Number(list[0]) + "% " + Number(list[1]) + "%";
+    softLayer = shelf.querySelector(".tome-layer--soft");
+    veil = el("div", "tome-veil");
+    shelf.append(el("div", "tome-light"), veil);
   }
 
   function makePhoto(source) {
     const image = new Image();
-    image.className = "shelf-photo";
+    image.className = "tome-photo";
     image.alt = "";
     image.decoding = "async";
+    image.draggable = false;
     image.src = source;
+    photos.push(image);
     return image;
   }
 
   function buildPhotoShelf(wanted) {
     photo = wanted;
-    shelf.classList.add("shelf--photo");
-    shelf.style.setProperty("--focus", focusText(wanted.focus, [50, 50]));
-    shelf.style.setProperty("--focus-band", focusText(wanted.bandFocus, [50, 50]));
-
-    sharpLayer = el("div", "shelf-layer");
+    const sharp = el("div", "tome-layer");
     const image = makePhoto(wanted.image);
-    const gap = el("i", "slot");
-    gap.append(el("b"));
-    sharpLayer.append(image, gap);
-
-    softLayer = el("div", "shelf-layer shelf-layer--soft");
-    softLayer.append(makePhoto(wanted.soft || wanted.image));
-
-    veil = el("div", "shelf-veil");
-    slot = gap.firstChild;
-    shelf.append(sharpLayer, softLayer, veil);
+    sharp.append(image);
+    const soft = el("div", "tome-layer tome-layer--soft");
+    soft.append(makePhoto(wanted.soft || wanted.image));
+    shelf.append(sharp, soft);
 
     // 그림의 출처를 페이지 맨 아래에 작게 적어요
     const credit = document.getElementById("shelf-credit");
@@ -193,54 +225,42 @@
     image.addEventListener("error", function () {
       if (!photo) return;
       photo = null;
-      shelf.classList.remove("shelf--photo");
-      shelf.textContent = "";
       if (credit) credit.hidden = true;
+      shelf.textContent = "";
+      photos = [];
       buildDrawnShelf();
-      updateMode();
+      softLayer = shelf.querySelector(".tome-layer--soft");
+      veil = el("div", "tome-veil");
+      shelf.append(el("div", "tome-light"), veil);
+      layout();
     });
   }
 
-  // 무대 크기에 맞춰 그림이 얼마나 커지고 어디가 잘리는지 계산해서, 그림 속 빈자리에 .slot을 맞춰요.
-  // (그림은 무대를 꽉 채우게 커지고, 넘치는 부분은 focus에 적힌 비율로 잘려요)
-  function placePhotoSlot() {
-    const box = sharpLayer.getBoundingClientRect();
-    const scale = Math.max(box.width / photo.width, box.height / photo.height);
-    const focus = Array.isArray(photo.focus) && photo.focus.length === 2 ? photo.focus : [50, 50];
-    const left = ((box.width - photo.width * scale) * Number(focus[0])) / 100;
-    const top = ((box.height - photo.height * scale) * Number(focus[1])) / 100;
-    const gap = slot.parentNode;
-    gap.style.height = (photo.slot.height * scale).toFixed(2) + "px";
-    gap.style.top = (top + (photo.slot.bottom - photo.slot.height) * scale).toFixed(2) + "px";
-    gap.style.right = (box.width - (left + photo.slot.right * scale)).toFixed(2) + "px";
-  }
-
   function buildDrawnShelf() {
-    const random = makeRandom(20261216);
-    const layer = el("div", "shelf-layer");
+    const random = makeRandom(20261218);
+    const layer = el("div", "tome-layer tome-drawn");
     let lastColor = 0;
 
     for (let rowIndex = 0; rowIndex < 3; rowIndex += 1) {
-      const row = el("div", "shelf-row");
+      const row = el("div", "tome-row");
       let filled = 0;                          // 지금까지 꽂은 두께 (한 줄이 100)
-      let slotPlaced = rowIndex !== 1;         // 빈자리는 가운데 줄에만
+      let slotPlaced = rowIndex !== 2;         // 빈자리는 맨 아래 줄에만
 
       while (filled < 100) {
-        if (!slotPlaced && filled >= 56) {
+        if (!slotPlaced && filled >= 44) {
           const gap = el("i", "slot");
-          gap.append(el("b"));
           row.append(gap);
+          drawnSlot = gap;
           slotPlaced = true;
+          filled += 4;
         }
-        const width = 2.2 + random() * 2.4;
-        const kind = random();
+        const width = 2.4 + random() * 2.2;
         let color = 1 + Math.floor(random() * 8);
         if (color === lastColor) color = (color % 8) + 1;   // 같은 색이 나란히 서지 않게
         lastColor = color;
-
-        const spine = el("i", "spine" + (kind < 0.3 ? " spine--label" : kind < 0.5 ? " spine--lines" : ""));
+        const spine = el("i", "spine");
         spine.style.setProperty("--w", width.toFixed(2));
-        spine.style.setProperty("--h", String(Math.round(62 + random() * 32)));
+        spine.style.setProperty("--h", String(Math.round(70 + random() * 26)));
         spine.style.setProperty("--c", "var(--spine-" + color + ")");
         row.append(spine);
         filled += width;
@@ -248,408 +268,140 @@
       layer.append(row);
     }
 
-    sharpLayer = layer;
-    softLayer = layer.cloneNode(true);
-    softLayer.classList.add("shelf-layer--soft");
-    veil = el("div", "shelf-veil");
-    slot = sharpLayer.querySelector(".slot b");
-    shelf.append(sharpLayer, softLayer, veil);
+    const soft = layer.cloneNode(true);
+    soft.classList.add("tome-layer--soft");
+    soft.style.filter = "blur(6px)";
+    shelf.append(layer, soft);
   }
 
+  // 그림의 크기와 자리를 정하고, 그림 속 빈자리에 책(.tome-slot)을 맞춰요
+  function layout() {
+    const header = document.querySelector(".site-header");
+    if (header) main.style.setProperty("--tome-top", header.offsetHeight + "px");
+    const head = view.querySelector(".tome-head");
+    if (head) main.style.setProperty("--head-h", Math.ceil(head.offsetTop + head.offsetHeight + 18) + "px");
 
-  /* 3. 책과 글 그리기 ------------------------------------------ */
+    const width = view.clientWidth;
+    const height = view.clientHeight;
+    if (width === 0 || height === 0) return;
 
-  let shadow = null;         // 꺼낸 책 아래 그림자
-  let texts = [];            // 제목과 글 세 장: { node, move, lines }
-
-  function buildBook(pick) {
-    book.textContent = "";
-    const front = el("div", "book-front");
-    front.append(L.makeCover(pick));
-    const spine = el("div", "book-spine");
-    spine.append(el("span", "book-spine-title", pick.title));
-    book.append(front, spine);
-
-    // 책등은 임시 표지와 같은 색으로 칠해요
-    const color = L.COVER_COLORS[L.coverColor(pick.title)];
-    book.style.setProperty("--cover-from", color.from);
-    book.style.setProperty("--cover-to", color.to);
-    book.style.setProperty("--cover-ink", color.ink);
-
-    if (!shadow) {
-      shadow = el("div", "scene-book-shadow");
-      stage.insertBefore(shadow, book);
-    }
-  }
-
-  function makeCard(label, move) {
-    const card = el("article", "card scene-text");
-    card.append(el("h3", "scene-label", label));
-    return { node: card, move: move, lines: [] };
-  }
-
-  function buildTexts(pick) {
-    textBox.textContent = "";
-    texts = [];
-
-    // 제목과 지은이
-    const title = { node: el("div", "card scene-text scene-text--title"), move: "rise", lines: [] };
-    title.node.append(el("h2", "scene-title", pick.title), el("p", "scene-author", pick.author));
-    texts.push(title);
-
-    // 글 1: 이런 책이에요 (오른쪽에서 밀려 들어와요)
-    if (pick.intro) {
-      const card = makeCard("이런 책이에요", "slide");
-      card.node.append(el("p", "scene-body", pick.intro));
-      texts.push(card);
-    }
-
-    // 글 2: 책 속 한 문장 (한 줄씩 떠올라요)
-    const quoteLines = [].concat(pick.quote || []);
-    if (quoteLines.length > 0) {
-      const card = makeCard("책 속 한 문장", "lines");
-      const quote = el("blockquote", "scene-quote");
-      const paragraph = el("p");
-      quoteLines.forEach(function (line) {
-        const span = el("span", "quote-line", line);
-        paragraph.append(span);
-        card.lines.push(span);
+    if (photo) {
+      const slot = photo.slot;
+      const spineW = slot.width > 0 ? Number(slot.width) : slot.height * 0.24;
+      const scale = Math.max(width / photo.width, height / photo.height);
+      const w = photo.width * scale;
+      const h = photo.height * scale;
+      // 책 자리가 가로 가운데, 세로 58%쯤에 오게. 그림이 화면 밖으로 비지 않는 만큼만 움직여요
+      const left = between(width * 0.5 - (slot.right - spineW / 2) * scale, width - w, 0);
+      const top = between(height * 0.58 - (slot.bottom - slot.height / 2) * scale, height - h, 0);
+      photos.forEach(function (image) {
+        image.style.width = w.toFixed(1) + "px";
+        image.style.height = h.toFixed(1) + "px";
+        image.style.left = left.toFixed(1) + "px";
+        image.style.top = top.toFixed(1) + "px";
       });
-      quote.append(paragraph);
-      card.node.append(quote);
-      if (pick.quoteFrom) {
-        const from = el("p", "scene-from", pick.quoteFrom);
-        card.node.append(from);
-        card.lines.push(from);
-      }
-      texts.push(card);
+      place(left + (slot.right - spineW) * scale, top + (slot.bottom - slot.height) * scale, spineW * scale, slot.height * scale, width);
+    } else if (drawnSlot) {
+      const gapH = drawnSlot.offsetHeight;
+      drawnSlot.style.setProperty("--slot-w", (gapH * 0.24).toFixed(1) + "px");
+      const gap = drawnSlot.getBoundingClientRect();
+      const box = view.getBoundingClientRect();
+      place(gap.left - box.left, gap.top - box.top, gap.width, gap.height, width);
     }
+  }
 
-    // 글 3: 사서 선생님 추천 (멀리서 다가와요)
-    if (pick.note) {
-      const card = makeCard("사서 선생님 추천", "near");
-      card.node.append(el("p", "scene-body", pick.note));
-      texts.push(card);
-    }
+  function place(x, y, w, h, viewW) {
+    slotBox.style.left = x.toFixed(1) + "px";
+    slotBox.style.top = y.toFixed(1) + "px";
+    slotBox.style.width = w.toFixed(1) + "px";
+    slotBox.style.height = h.toFixed(1) + "px";
+    stage.style.setProperty("--sw", w.toFixed(2) + "px");
+    view.style.setProperty("--lx", (x + w / 2).toFixed(0) + "px");
+    view.style.setProperty("--ly", (y + h / 2).toFixed(0) + "px");
 
-    texts.forEach(function (item) {
-      textBox.append(item.node);
+    // 쪽지는 자리가 넉넉한 쪽에: 오른쪽, 왼쪽, 위 차례로
+    const tag = slotBox.querySelector(".tome-tag");
+    if (!tag) return;
+    const reach = w * 1.25 + 18 + tag.offsetWidth + 12;
+    const center = x + w / 2;
+    slotBox.classList.toggle("tag-left", center + reach > viewW && center - reach >= 0);
+    slotBox.classList.toggle("tag-top", center + reach > viewW && center - reach < 0);
+    fitSpine();
+  }
+
+
+  /* 3. 꽂혀 있는 책 --------------------------------------------
+     책장의 빈자리에 꽂힌 가죽 책 한 권. 누르면 꺼내서 펼쳐요.
+     손으로 그은 듯한 동그라미와 "이 책을 눌러 꺼내 보세요" 쪽지로 눌러 보라고 알려 줘요. */
+
+  // 가죽 색 다섯 가지. 책 제목으로 하나를 골라서, 같은 책은 늘 같은 색이에요
+  const LEATHERS = ["#6B231D", "#223E31", "#202D48", "#5B3B23", "#46273D"];
+
+  function leatherOf(title) {
+    let hash = 0;
+    String(title).split("").forEach(function (letter) {
+      hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
     });
-
-    // 글이 몇 장째인지 보여 주는 줄표
-    if (progress) {
-      progress.textContent = "";
-      for (let i = 1; i < texts.length; i += 1) progress.append(el("span"));
-    }
+    return LEATHERS[hash % LEATHERS.length];
   }
 
+  let spine = null;          // 책등 버튼
 
-  /* 4. 스크롤 장면 움직이기 ------------------------------------
-     스크롤이 얼마나 지나갔는지를 0~1의 숫자(진행도)로 바꾸고,
-     그 숫자에 맞춰 책의 위치와 글의 투명도를 정해요.
-     휴대폰이거나 움직임 줄이기가 켜져 있으면 이 부분은 쉬고, 멈춘 장면을 보여 줘요. */
-
-  // 이 가운데 하나라도 맞으면 멈춘 장면을 보여 줘요
-  const STILL_WHEN = [
-    "(max-width: 720px)",
-    "(orientation: portrait) and (max-width: 1024px)",
-    "(orientation: portrait) and (pointer: coarse)",
-    "(orientation: landscape) and (pointer: coarse) and (max-height: 560px)",
-    "(max-height: 520px)",
-    "(prefers-reduced-motion: reduce)",
-    "print",                                       // 종이에 뽑을 때
-  ];
-
-  let printing = false;      // 인쇄할 화면을 그리는 동안
-
-  function wantsStill() {
-    if (printing) return true;
-    if (root.getAttribute("data-motion") === "reduce") return true;      // 설정의 움직임 줄이기
-    if (!(window.CSS && CSS.supports && CSS.supports("overflow", "clip"))) return true;   // 화면에 붙이기가 안 되는 옛 브라우저
-    return STILL_WHEN.some(function (query) {
-      return window.matchMedia(query).matches;
+  function svg(name, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    Object.keys(attributes).forEach(function (key) {
+      node.setAttribute(key, attributes[key]);
     });
+    return node;
   }
 
-  let isScrub = false;       // 지금 스크롤 장면인지
-  let bands = null;          // 진행도의 어느 구간에 무엇이 나오는지
-  let size = null;           // 무대와 책의 크기, 책이 출발하는 자리와 도착하는 자리
-  let target = 0;            // 스크롤이 가리키는 진행도
-  let shown = 0;             // 화면에 보여 주는 진행도 (target을 부드럽게 따라가요)
-  let running = false;
-  let lastTime = 0;
-  let onScreen = true;
+  function buildSpine(pick) {
+    slotBox.textContent = "";
+    slotBox.classList.remove("is-pulling");
 
-  // 같은 값을 다시 쓰지 않게 해요
-  function put(node, name, value) {
-    if (!node) return;
-    const memory = node.sceneMemory || (node.sceneMemory = {});
-    if (memory[name] === value) return;
-    memory[name] = value;
-    node.style[name] = value;
+    spine = el("button", "tome-spine");
+    spine.type = "button";
+    spine.setAttribute("aria-expanded", String(isOpen));
+    spine.setAttribute("aria-controls", "info");
+    const face = el("span", "spine-look");
+    const words = el("span", "spine-title");
+    words.append(el("span", "spine-words", pick.title));
+    face.append(words);
+    // 화면 낭독기에는 "하늘과 바람과 별과 시 꺼내서 펼치기"로 읽혀요
+    spine.append(face, el("span", "visually-hidden", " 꺼내서 펼치기"));
+    spine.addEventListener("click", openBook);
+
+    // 손으로 그은 듯한 동그라미: 오른쪽 위에서 시작해 한 바퀴 돌고 조금 더 지나가요
+    const ring = svg("svg", { class: "tome-ring", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true", focusable: "false" });
+    ring.append(svg("path", {
+      d: "M60 4 C86 6 97 28 96 52 C95 79 77 97 50 97 C22 97 4 78 4 50 C4 21 25 3 52 3 C67 3 80 9 87 17",
+      pathLength: "1",
+    }));
+
+    const tag = el("span", "tome-tag");
+    tag.setAttribute("aria-hidden", "true");
+    tag.append("이 책을 눌러", el("br"), "꺼내 보세요");
+
+    slotBox.append(ring, spine, tag);
   }
 
-  function forget(node) {
-    if (!node) return;
-    node.sceneMemory = {};
-    node.style.transform = "";
-    node.style.opacity = "";
-  }
-
-  // 글이 몇 장인지에 따라 스크롤 길이와 구간을 정해요 (단위는 화면 높이의 %)
-  function planBands() {
-    const cards = texts.length - 1;
-    const travel = 150 + cards * 105;
-    scene.style.setProperty("--travel", travel + "vh");
-
-    const titleEnd = cards > 0 ? 150 / travel : 1;
-    const list = [[78 / travel, titleEnd]];
-    for (let i = 0; i < cards; i += 1) {
-      list.push([titleEnd + ((1 - titleEnd) * i) / cards, titleEnd + ((1 - titleEnd) * (i + 1)) / cards]);
-    }
-    bands = {
-      hint: 30 / travel,                       // 안내는 여기까지만 보여요
-      pull: [22 / travel, 125 / travel],       // 책을 꺼내는 구간
-      texts: list,                             // 제목, 글 1, 글 2, 글 3이 보이는 구간
-      fade: 11 / travel,                       // 나타나고 사라지는 데 걸리는 길이
-      ramp: 20 / travel,                       // 들어오는 움직임이 끝나는 길이
-    };
-  }
-
-  // 무대 크기를 재서 책 크기와 출발, 도착 자리를 정해요
-  function measure() {
-    put(sharpLayer, "transform", "none");
-    const box = stage.getBoundingClientRect();
-    const bookH = Math.round(Math.min(box.height * 0.62, box.width * 0.45));
-    const bookW = Math.round((bookH * 2) / 3);
-    const bookD = Math.round(bookH * 0.15);
-    scene.style.setProperty("--book-w", bookW + "px");
-    scene.style.setProperty("--book-h", bookH + "px");
-    scene.style.setProperty("--book-d", bookD + "px");
-
-    // 책등의 제목 글씨: 책등 두께에 맞추되, 제목이 길면 다 들어가게 줄여요
-    const letters = Math.max(1, String(current.title).length);
-    scene.style.setProperty("--spine-font", Math.min(bookD * 0.46, (bookH * 0.86) / (letters * 1.05)).toFixed(1) + "px");
-
-    // 빈자리의 키에 맞춰, 꽂혀 있을 때의 책 크기(scale)를 정하고 빈자리의 너비를 책등 너비에 맞춰요
-    if (photo) placePhotoSlot();
-    const restScale = slot.getBoundingClientRect().height / bookH;
-    shelf.style.setProperty("--slot-w", (bookD * restScale).toFixed(2) + "px");
-    const gap = slot.getBoundingClientRect();
-
-    size = {
-      stageH: box.height,
-      bookW: bookW,
-      bookH: bookH,
-      rest: { x: gap.left - box.left + gap.width / 2, y: gap.top - box.top + gap.height / 2, scale: restScale },
-      goal: { x: box.width * 0.27, y: box.height * 0.5 },
-    };
-
-    // 카메라가 빈자리 쪽으로 다가가게, 책장이 커지는 중심을 빈자리에 둬요
-    const origin = size.rest.x.toFixed(1) + "px " + size.rest.y.toFixed(1) + "px";
-    sharpLayer.style.transformOrigin = origin;
-    softLayer.style.transformOrigin = origin;
-
-    if (shadow) {
-      put(shadow, "transform", "translate(" + (size.goal.x - bookW * 0.575).toFixed(1) + "px, " + (size.goal.y + bookH / 2 - 14).toFixed(1) + "px)");
-    }
-  }
-
-  // 진행도 p(0~1)에 맞춰 장면을 그려요
-  function draw(p) {
-    if (!size || !bands) return;
-
-    /* 책: 책장에서 앞으로 나온 다음, 왼쪽으로 옮겨 가며 표지가 보이게 돌아요 */
-    const k = clamp((p - bands.pull[0]) / (bands.pull[1] - bands.pull[0]));
-    const out = easeOut(k / 0.35);                 // 앞으로 빼기
-    const move = smooth((k - 0.18) / 0.82);        // 옮기기
-    const turn = smooth((k - 0.3) / 0.7);          // 돌리기
-
-    const rest = size.rest;
-    const goal = size.goal;
-    const scale = rest.scale * (1 + 0.15 * out) + (1 - rest.scale * (1 + 0.15 * out)) * move;
-    const x = rest.x + (goal.x - rest.x) * move;
-    const y = rest.y + (goal.y - rest.y) * move - Math.sin(Math.PI * move) * size.stageH * 0.02;
-    const angle = 90 - 73 * turn;                  // 90도는 책등이 정면, 17도는 표지가 거의 정면
-    const depth = (-(size.bookW * rest.scale) / 2) * (1 - out);
-
-    put(book, "transform",
-      "translate(" + (x - size.bookW / 2).toFixed(2) + "px, " + (y - size.bookH / 2).toFixed(2) + "px) " +
-      "perspective(2200px) translateZ(" + depth.toFixed(2) + "px) " +
-      "rotateY(" + angle.toFixed(2) + "deg) scale3d(" + scale.toFixed(4) + ", " + scale.toFixed(4) + ", " + scale.toFixed(4) + ")");
-    put(shadow, "opacity", smooth((move - 0.6) / 0.4).toFixed(3));
-
-    /* 책장: 천천히 다가가고, 책이 나오면 흐린 사본이 덮어요 */
-    const zoom = "scale(" + (1 + 0.06 * smooth(k)).toFixed(4) + ")";
-    const blur = smooth((k - 0.4) / 0.5);
-    put(sharpLayer, "transform", zoom);
-    put(softLayer, "transform", zoom);
-    put(softLayer, "opacity", blur.toFixed(3));
-    put(veil, "opacity", (blur * 0.3).toFixed(3));
-
-    /* 안내: 처음부터 보이고, 내리기 시작하면 사라져요 */
-    put(hint, "opacity", (1 - smooth((p - (bands.hint - bands.fade)) / bands.fade)).toFixed(3));
-
-    /* 글: 한 장씩 차례로 */
-    let now = -1;
-    texts.forEach(function (item, index) {
-      const band = bands.texts[index];
-      const isLast = index === texts.length - 1;
-      const fadeIn = smooth((p - band[0]) / bands.fade);
-      const fadeOut = isLast ? 0 : smooth((p - (band[1] - bands.fade)) / bands.fade);   // 마지막 글은 끝까지 남아요
-      const enter = clamp((p - band[0]) / bands.ramp);
-      const settle = easeOut(enter);
-      const lift = -12 * fadeOut;                  // 나갈 때는 위로 살짝
-
-      let transform = "translate3d(0, " + lift.toFixed(2) + "px, 0)";
-      if (item.move === "rise") {
-        transform = "translate3d(0, " + ((1 - settle) * 24 + lift).toFixed(2) + "px, 0)";
-      } else if (item.move === "slide") {
-        transform = "translate3d(" + ((1 - settle) * 48).toFixed(2) + "px, " + lift.toFixed(2) + "px, 0)";
-      } else if (item.move === "near") {
-        transform = "translate3d(0, " + lift.toFixed(2) + "px, 0) scale(" + (0.92 + 0.08 * settle).toFixed(4) + ")";
-      }
-      put(item.node, "transform", transform);
-      put(item.node, "opacity", (fadeIn * (1 - fadeOut)).toFixed(3));
-
-      // 책 속 한 문장은 한 줄씩 떠올라요
-      item.lines.forEach(function (line, lineIndex) {
-        const up = easeOut((enter - lineIndex * 0.22) / 0.5);
-        put(line, "transform", "translate3d(0, " + ((1 - up) * 16).toFixed(2) + "px, 0)");
-        put(line, "opacity", up.toFixed(3));
-      });
-
-      if (index > 0 && p >= band[0]) now = index - 1;
-    });
-
-    /* 줄표: 지금 몇 번째 글인지 */
-    if (progress) {
-      progress.classList.toggle("is-on", now >= 0);
-      Array.prototype.forEach.call(progress.children, function (dash, index) {
-        dash.classList.toggle("is-now", index === now);
-      });
-    }
-  }
-
-  // 스크롤 위치 → 진행도. 무대가 화면에 붙는 순간이 0, 떨어지는 순간이 1
-  function readTarget() {
-    if (!size) return;
-    const box = scene.getBoundingClientRect();
-    const stickyTop = (window.innerHeight - size.stageH) / 2;
-    const travel = box.height - size.stageH;
-    target = travel > 0 ? clamp((stickyTop - box.top) / travel) : 0;
-  }
-
-  // 보여 주는 진행도가 스크롤을 부드럽게 따라가요. 다 따라가면 쉬어요
-  function frame(time) {
-    const passed = Math.min(time - lastTime, 100);
-    lastTime = time;
-    shown += (target - shown) * (1 - Math.pow(1 - 0.16, passed / 16.667));
-    if (Math.abs(target - shown) < 0.0005) shown = target;
-    draw(shown);
-    if (shown !== target && isScrub && onScreen) {
-      window.requestAnimationFrame(frame);
-    } else {
-      running = false;
-    }
-  }
-
-  function wake() {
-    if (!isScrub) return;
-    readTarget();
-    if (!running && shown !== target && onScreen) {
-      running = true;
-      lastTime = window.performance.now();
-      window.requestAnimationFrame(frame);
-    }
-  }
-
-  // 스크롤 장면과 멈춘 장면 사이를 오가요. 창 크기나 설정이 바뀔 때마다 다시 봐요
-  function updateMode() {
-    const scrub = !wantsStill() && texts.length > 0;
-    isScrub = scrub;
-    scene.classList.toggle("is-scrub", scrub);
-
-    if (scrub) {
-      planBands();
-      measure();
-      readTarget();
-      shown = target;
-      draw(shown);
-    } else {
-      [sharpLayer, softLayer, veil, book, shadow, hint].forEach(forget);
-      texts.forEach(function (item) {
-        forget(item.node);
-        item.lines.forEach(forget);
-      });
-      if (progress) progress.classList.remove("is-on");
-      // 책 크기를 picks.css에 적힌 멈춘 장면의 크기로 되돌려요
-      ["--book-w", "--book-h", "--book-d", "--spine-font"].forEach(function (name) {
-        scene.style.removeProperty(name);
-      });
-      size = null;
-    }
-  }
-
-  function setUpScene() {
-    window.addEventListener("scroll", wake, { passive: true });
-
-    let resizeTimer = 0;
-    window.addEventListener("resize", function () {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(updateMode, 80);
-    });
-
-    // 화면 크기, 방향, 기기의 동작 줄이기가 바뀌면 바로 따라가요
-    STILL_WHEN.forEach(function (query) {
-      const list = window.matchMedia(query);
-      if (list.addEventListener) list.addEventListener("change", updateMode);
-    });
-
-    // 설정의 움직임 줄이기가 바뀌어도 (다른 탭에서 바꿔도) 바로 따라가요
-    if ("MutationObserver" in window) {
-      new MutationObserver(updateMode).observe(root, { attributes: true, attributeFilter: ["data-motion"] });
-    }
-
-    // 인쇄: 브라우저가 인쇄할 화면을 그리기 직전에 멈춘 장면으로 바꾸고, 끝나면 보던 자리로 돌아와요.
-    // (멈춘 장면은 스크롤 장면보다 훨씬 짧아서, 그대로 두면 인쇄한 뒤에 보던 자리가 달라져요)
-    let scrollBeforePrint = 0;
-    window.addEventListener("beforeprint", function () {
-      if (!printing) scrollBeforePrint = window.scrollY;
-      printing = true;
-      updateMode();
-    });
-    window.addEventListener("afterprint", function () {
-      if (!printing) return;
-      printing = false;
-      updateMode();
-      window.scrollTo(0, scrollBeforePrint);
-      if (isScrub) {
-        readTarget();
-        shown = target;
-        draw(shown);
-      }
-    });
-
-    // 장면이 화면 밖에 있을 때는 쉬어요
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        onScreen = entries[entries.length - 1].isIntersecting;
-        if (onScreen) wake();
-      }).observe(scene);
-    }
-
-    // 글꼴이 늦게 들어오면 자리가 조금 달라질 수 있어서 한 번 더 재요
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () {
-        if (isScrub) updateMode();
-      });
+  // 책등의 제목 글씨: 책등 너비에 맞춰 가장 크게. 길면 두 줄(세로 두 칸)로 나눠요
+  function fitSpine() {
+    if (!spine) return;
+    const words = spine.querySelector(".spine-words");
+    const box = words && words.parentNode;
+    if (!box || box.clientWidth === 0) return;
+    let ratio = 0.44;
+    for (; ratio > 0.2; ratio -= 0.02) {
+      stage.style.setProperty("--spine-ratio", ratio.toFixed(2));
+      if (words.scrollWidth <= box.clientWidth + 0.5 && words.scrollHeight <= box.clientHeight + 0.5) break;
     }
   }
 
 
-  /* 5. 책 정보 -------------------------------------------------
-     지은이, 출판사, 청구기호, 위치, 대출 상태와 "서가 위치 보기" 버튼 하나. */
+  /* 4. 펼친 책의 내용 ------------------------------------------
+     왼쪽 쪽: 제목, 지은이, 출판사, 청구기호, 위치, 대출 상태, 서가 위치 보기.
+     오른쪽 쪽: 이런 책이에요, 책 속 한 문장, 사서 선생님 추천. */
 
   function addInfo(rows, name, content) {
     if (content === "" || content === null || content === undefined) return;
@@ -659,15 +411,17 @@
   }
 
   function renderInfo(pick) {
-    const box = document.getElementById("pick-info");
-    if (!box) return;
-    box.textContent = "";
+    titleNode.textContent = pick.title;
+    if (authorNode) {
+      authorNode.textContent = pick.author || "";
+      authorNode.hidden = !pick.author;
+    }
+    infoBox.textContent = "";
 
     // 제목이 같은 책이 여럿이면 지은이가 맞는 책의 정보를 보여 줘요
     const found = C.find(pick.title, { author: pick.author });
     const rows = el("dl", "info-rows");
     addInfo(rows, "지은이", pick.author);
-
     if (found) {
       addInfo(rows, "출판사", found.publisher);
       addInfo(rows, "청구기호", C.callNumberLabel(found, false));
@@ -681,21 +435,274 @@
         addInfo(rows, "대출 상태", line);
       }
     }
-    box.append(rows);
+    infoBox.append(rows);
 
+    const actions = el("div", "tome-actions");
     if (found && found.shelf) {
-      const actions = el("div", "book-actions");
-      const where = el("a", "button", "서가 위치 보기");
+      const where = el("a", "tome-button", "서가 위치 보기");
       where.href = C.shelfLink(found.shelf);
       actions.append(where);
-      if (C.stateNote) actions.append(el("p", "small-note", C.stateNote));
-      box.append(actions);
+    }
+    if (found && C.stateNote) actions.append(el("p", "small-note", C.stateNote));
+    if (actions.children.length > 0) infoBox.append(actions);
+  }
+
+  function makePart(label) {
+    const part = el("section", "tome-part");
+    part.append(el("h3", null, label));
+    return part;
+  }
+
+  function renderAbout(pick) {
+    // 맨 위의 머리글("책 설명")만 남기고 새로 그려요
+    Array.prototype.slice.call(aboutBox.children).forEach(function (child) {
+      if (!child.classList.contains("tome-running")) child.remove();
+    });
+
+    if (pick.intro) {
+      const part = makePart("이런 책이에요");
+      part.append(el("p", null, pick.intro));
+      aboutBox.append(part);
+    }
+
+    const quoteLines = [].concat(pick.quote || []).filter(Boolean);
+    if (quoteLines.length > 0) {
+      const part = makePart("책 속 한 문장");
+      const quote = el("blockquote", "tome-quote");
+      const paragraph = el("p");
+      quoteLines.forEach(function (line) {
+        paragraph.append(el("span", null, line));
+      });
+      quote.append(paragraph);
+      part.append(quote);
+      if (pick.quoteFrom) part.append(el("p", "tome-from", pick.quoteFrom));
+      aboutBox.append(part);
+    }
+
+    if (pick.note) {
+      const part = makePart("사서 선생님 추천");
+      part.append(el("p", null, pick.note));
+      aboutBox.append(part);
     }
   }
 
 
+  /* 5. 펼치기와 덮기 -------------------------------------------
+     넓은 화면에서는 잠깐 "날아가는 책"(.tome-fly)을 만들어 책등 자리에서 펼친 책의 오른쪽 반쪽 자리까지
+     옮기고, 표지를 열어요. 표지가 다 열리면 날아가는 책을 지우고 진짜 펼친 책을 보여 줘요.
+     덮을 때는 같은 움직임을 거꾸로 돌려요. */
+
+  // duration(밀리초) 동안 draw(0~1)를 부르고, 끝나면 done을 불러요
+  function run(duration, draw, done) {
+    const startedAt = window.performance.now();
+    let frame = 0;
+    const handle = {
+      finish: function () {
+        window.cancelAnimationFrame(frame);
+        draw(1);
+        motion = null;
+        done();
+      },
+    };
+    function step(time) {
+      const t = clamp((time - startedAt) / duration);
+      draw(t);
+      if (t < 1) {
+        frame = window.requestAnimationFrame(step);
+      } else {
+        motion = null;
+        done();
+      }
+    }
+    motion = handle;
+    draw(0);
+    frame = window.requestAnimationFrame(step);
+    return handle;
+  }
+
+  // 날아가는 책: 표지(바깥 가죽, 안쪽 종이), 표지 밑의 종이, 책등, 윗면
+  function buildFly(size) {
+    const fly = el("div", "tome-fly");
+    fly.setAttribute("aria-hidden", "true");
+    fly.style.setProperty("--fw", size.w.toFixed(1) + "px");
+    fly.style.setProperty("--fh", size.h.toFixed(1) + "px");
+    fly.style.setProperty("--fd", size.d.toFixed(1) + "px");
+
+    const cover = el("div", "fly-cover");
+    const outside = el("div", "fly-face fly-face--out");
+    outside.append(el("p", "fly-title", current.title));
+    if (current.author) outside.append(el("p", "fly-author", current.author));
+    cover.append(outside, el("div", "fly-face fly-face--in"));
+
+    const side = el("div", "fly-spine spine-look");
+    side.style.setProperty("--sw", size.d.toFixed(1) + "px");
+    const words = el("span", "spine-title");
+    words.append(el("span", "spine-words", current.title));
+    side.append(words);
+
+    fly.append(el("div", "fly-block"), cover, side, el("div", "fly-top"));
+    return { node: fly, cover: cover };
+  }
+
+  // 책등 자리(rest)와 펼친 책의 자리(goal)를 무대 기준으로 재요
+  function measure() {
+    const box = stage.getBoundingClientRect();
+    const book = bookBox.getBoundingClientRect();
+    const face = spine.querySelector(".spine-look").getBoundingClientRect();
+    const w = book.width / 2;
+    const h = book.height;
+    return {
+      w: w,
+      h: h,
+      d: h * (face.width / Math.max(face.height, 1)),     // 두께: 책장에 꽂혀 있던 책등과 같은 비율
+      rest: { x: face.left - box.left + face.width / 2, y: face.top - box.top + face.height / 2, scale: face.height / h },
+      goal: { x: book.left - box.left + w, y: book.top - box.top },
+    };
+  }
+
+  // 날아가는 책을 진행도 t(0~1)에 맞춰 그려요. 0은 책장에 꽂힌 자리, 1은 다 펼친 자리예요
+  function drawFly(fly, size, t) {
+    const pull = easeOut(t / 0.18);                    // 책장에서 앞으로 빼기
+    const move = smooth((t - 0.16) / 0.46);            // 가운데로 날아오며 표지가 보이게 돌기
+    const open = easeInOut((t - 0.6) / 0.4);           // 표지 열기
+
+    const rest = size.rest;
+    const scale = mix(rest.scale, 1, move);
+    const angle = 90 * (1 - move);                     // 90도는 책등이 정면, 0도는 표지가 정면
+    // 꽂혀 있을 때 책등이 화면 바로 앞(z=0)에 오게 맞춘 깊이에서 시작해요
+    const restZ = size.d / 2 - (rest.scale * size.w) / 2;
+    const lift = Math.sin(Math.PI * move);
+    const z = mix(restZ, 0, move) + pull * 36 * (1 - move) + lift * 90;
+    const x = mix(rest.x - size.w / 2, size.goal.x, move);
+    const y = mix(rest.y - size.h / 2, size.goal.y, move) - pull * (1 - move) * size.h * rest.scale * 0.05 - lift * 24;
+
+    fly.node.style.transform =
+      "translate3d(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px, " + z.toFixed(2) + "px) " +
+      "rotateY(" + angle.toFixed(2) + "deg) scale3d(" + scale.toFixed(4) + ", " + scale.toFixed(4) + ", " + scale.toFixed(4) + ")";
+    fly.cover.style.transform = "rotateY(" + (-180 * open).toFixed(2) + "deg)";
+
+    // 책장은 흐려지고 어두워져요
+    const dim = smooth((t - 0.1) / 0.45);
+    if (softLayer) softLayer.style.opacity = dim.toFixed(3);
+    if (veil) veil.style.opacity = dim.toFixed(3);
+  }
+
+  function clearShelfStyle() {
+    if (softLayer) softLayer.style.opacity = "";
+    if (veil) veil.style.opacity = "";
+  }
+
+  // 펼친 책이 화면 안에 들어오게: 이미 다 보이면 그대로 두고, 잘리면 그 윗부분이 화면 맨 위에 오게 옮겨요
+  function bringIntoView(top, bottom, smoothly) {
+    const from = top.getBoundingClientRect().top;
+    const to = bottom.getBoundingClientRect().bottom;
+    if (from >= 0 && to <= window.innerHeight) return;
+    window.scrollTo({ top: window.scrollY + from - 12, behavior: smoothly ? "smooth" : "auto" });
+  }
+
+  function focusTitle() {
+    try {
+      titleNode.focus({ preventScroll: true });
+    } catch (error) {
+      titleNode.focus();
+    }
+  }
+
+  function openBook() {
+    if (isOpen || motion || !current) return;
+    isOpen = true;
+    spine.setAttribute("aria-expanded", "true");
+
+    if (!mayMove()) {
+      scene.classList.add("is-open");
+      spread.hidden = false;
+      bringIntoView(bookBox, closeButton || bookBox, false);
+      focusTitle();
+      return;
+    }
+
+    if (!isWide()) {
+      // 좁은 화면: 책을 위로 빼내고, 책장 아래에 펼친 책이 떠올라요
+      slotBox.classList.add("is-pulling");
+      window.setTimeout(function () {
+        scene.classList.add("is-open");
+        slotBox.classList.remove("is-pulling");
+        spread.hidden = false;
+        spread.classList.remove("is-rising");
+        void spread.offsetWidth;                   // 움직임을 처음부터 다시 하게
+        spread.classList.add("is-rising");
+        bringIntoView(bookBox, closeButton || bookBox, true);
+        focusTitle();
+      }, 300);
+      return;
+    }
+
+    // 넓은 화면: 펼친 책을 보이지 않게 먼저 놓아서 자리를 재고, 날아가는 책을 띄워요
+    spread.hidden = false;
+    spread.classList.add("is-ghost");
+    spread.classList.remove("is-fresh");
+    const size = measure();
+    const fly = buildFly(size);
+    stage.append(fly.node);
+    scene.classList.add("is-open");
+    bringIntoView(bookBox, closeButton || bookBox, true);
+
+    run(1700, function (t) {
+      drawFly(fly, size, t);
+    }, function () {
+      fly.node.remove();
+      clearShelfStyle();
+      spread.classList.remove("is-ghost");
+      spread.classList.add("is-fresh");
+      focusTitle();
+    });
+  }
+
+  function closeBook(instant) {
+    if (!isOpen) return;
+    if (motion) motion.finish();
+    isOpen = false;
+
+    function settle() {
+      spread.hidden = true;
+      spread.classList.remove("is-ghost", "is-fresh", "is-rising");
+      scene.classList.remove("is-open");
+      clearShelfStyle();
+      if (spine) spine.setAttribute("aria-expanded", "false");
+      layout();
+    }
+
+    if (instant === true) {
+      settle();
+      return;
+    }
+
+    if (!mayMove() || !isWide()) {
+      settle();
+      if (spine) bringIntoView(view, spine, mayMove());
+      if (spine) spine.focus({ preventScroll: true });
+      return;
+    }
+
+    // 넓은 화면: 표지를 닫고 책장 자리로 날아가요
+    const size = measure();
+    const fly = buildFly(size);
+    stage.append(fly.node);
+    spread.classList.add("is-ghost");
+    drawFly(fly, size, 1);
+
+    run(1300, function (t) {
+      drawFly(fly, size, 1 - t);
+    }, function () {
+      fly.node.remove();
+      settle();
+      if (spine) spine.focus({ preventScroll: true });
+    });
+  }
+
+
   /* 6. 함께 읽으면 좋은 책 -------------------------------------
-     세 권. 제목과 추천 이유를 늘 보여 줘요. */
+     세 권. 옛 도서관의 목록 카드처럼: 청구기호, 제목, 지은이, 추천 이유. */
 
   function renderTogether(pick) {
     const list = document.getElementById("together");
@@ -706,23 +713,22 @@
     list.closest("section").hidden = items.length === 0;
 
     items.forEach(function (item) {
-      const card = el("li", "card together-item reveal-item");
-      const cover = el("div", "together-cover");
-      cover.append(L.makeCover(item));
+      const card = el("li", "catalog-card reveal-item");
+      const top = el("p", "catalog-top");
+      const found = C.find(item.title, { author: item.author });
+      const number = found ? C.callNumberLabel(found, true) : null;
+      top.append(number || "");
 
       // 제목 링크 하나가 카드 전체를 덮어요 (style.css의 .card-link::after)
-      const title = el("h3", "together-title");
+      const title = el("h3", "catalog-title");
       const link = el("a", "card-link", item.title);
       link.href = L.bookLink(item.title);
       title.append(link);
 
-      card.append(
-        cover,
-        L.hideFromReader(el("div", "together-shelf")),
-        title,
-        el("p", "together-author", item.author),
-        el("p", "together-reason", item.reason)
-      );
+      card.append(top, title);
+      if (item.author) card.append(el("p", "catalog-author", item.author));
+      if (item.reason) card.append(el("p", "catalog-reason", item.reason));
+      card.append(L.hideFromReader(el("span", "catalog-hole")));
       list.append(card);
     });
   }
@@ -829,22 +835,47 @@
   /* 8. 한 달 치를 모두 그리기 ---------------------------------- */
 
   function showPick(pick) {
+    if (motion) motion.finish();
     current = pick;
 
     const heading = document.getElementById("pick-heading");
     if (heading) heading.textContent = pick.month + "월의 책";
     document.title = pick.month + "월의 책 | 원묵 도서관";
-    scene.setAttribute("aria-label", pick.month + "월의 책 『" + pick.title + "』 소개");
 
     markMonth();
-    buildBook(pick);
-    buildTexts(pick);
-    updateMode();
+    stage.style.setProperty("--leather", leatherOf(pick.title));
+    main.style.setProperty("--leather", leatherOf(pick.title));
+    buildSpine(pick);
     renderInfo(pick);
+    renderAbout(pick);
     renderTogether(pick);
     renderComments(pick);
     say(HELP_TEXT);
+    layout();
     L.refreshReveal();
+  }
+
+  function setUpScene() {
+    if (closeButton) closeButton.addEventListener("click", function () {
+      closeBook();
+    });
+
+    // 크기가 바뀌면 책 자리를 다시 맞춰요 (창 크기, 글자 크기, 늦게 들어온 글꼴)
+    let pending = 0;
+    function later() {
+      window.cancelAnimationFrame(pending);
+      pending = window.requestAnimationFrame(layout);
+    }
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(later).observe(view);
+    }
+    window.addEventListener("resize", later);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+
+    // 인쇄할 때는 움직이던 것을 끝까지 마쳐요 (종이에는 펼친 책의 내용이 늘 나와요)
+    window.addEventListener("beforeprint", function () {
+      if (motion) motion.finish();
+    });
   }
 
 
@@ -852,7 +883,7 @@
 
   if (picks.length === 0) {
     // 이달의 책이 하나도 없으면 안내 한 줄만 보여 줘요
-    document.querySelectorAll("main > .section").forEach(function (section) {
+    document.querySelectorAll("main > section").forEach(function (section) {
       section.hidden = true;
     });
     const empty = el("p", "container empty", "이달의 책이 아직 없어요.");

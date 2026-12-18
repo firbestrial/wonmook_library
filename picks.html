@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>이달의 책 | 원묵 도서관</title>
-  <meta name="description" content="원묵 도서관이 이번 달에 고른 책이에요. 책 속 한 문장과 책 정보, 함께 읽으면 좋은 책을 볼 수 있어요.">
+  <meta name="description" content="원묵 도서관이 이번 달에 고른 책이에요. 책장에서 책을 꺼내 펼치면 책 정보와 책 속 한 문장, 사서 선생님의 추천 글을 볼 수 있어요.">
   <meta name="theme-color" content="#F3F4F6">
   <meta name="color-scheme" content="light dark">
 
@@ -13,7 +13,7 @@
        <meta property="og:image" content="https://사이트 주소/images/share.png"> -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="이달의 책 | 원묵 도서관">
-  <meta property="og:description" content="원묵 도서관이 이번 달에 고른 책이에요. 책 속 한 문장과 책 정보, 함께 읽으면 좋은 책을 볼 수 있어요.">
+  <meta property="og:description" content="원묵 도서관이 이번 달에 고른 책이에요. 책장에서 책을 꺼내 펼치면 책 정보와 책 속 한 문장, 사서 선생님의 추천 글을 볼 수 있어요.">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
 
@@ -21,12 +21,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
-  <!-- 글꼴: 화면 전체는 Pretendard, 책 속 한 문장만 Noto Serif KR -->
+  <!-- 글꼴: 화면 전체는 Pretendard, 책장과 펼친 책, 목록 카드는 Noto Serif KR -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap">
 
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="pages.css">
@@ -70,52 +70,55 @@
 
   <main id="main" tabindex="-1" data-page="picks">
 
-    <!-- 1. 제목과 달 버튼: 지난달 책도 여기서 골라요 -->
-    <section class="page-head container" aria-labelledby="pick-heading">
-      <h1 id="pick-heading">이달의 책</h1>
-      <div class="choice-row" id="month-buttons" role="group" aria-label="달 고르기"></div>
-    </section>
-
     <noscript>
       <p class="container noscript">자바스크립트가 꺼져 있어서 내용을 보여 드리지 못했어요.</p>
     </noscript>
 
-    <!-- 2. 책장에서 책을 꺼내는 장면: 책장, 책, 글 세 장(이런 책이에요, 책 속 한 문장, 사서 선생님 추천).
-         picks.js가 data.js의 monthlyPicks를 가져와 그려요.
-         넓은 화면에서는 스크롤에 맞춰 움직이고, 휴대폰이나 움직임 줄이기에서는 멈춘 화면으로 보여요 -->
-    <section class="section scene" id="scene" aria-label="책 소개">
-      <div class="scene-stage" id="scene-stage">
-        <div class="shelf" id="shelf" aria-hidden="true"></div>
-        <div class="scene-book" id="scene-book" aria-hidden="true"></div>
-        <p class="scene-hint" id="scene-hint" aria-hidden="true">아래로 내리면 책장에서 책을 꺼내요</p>
-        <div class="scene-texts" id="scene-texts"></div>
-        <div class="scene-progress" id="scene-progress" aria-hidden="true"></div>
-        <a class="scene-skip" href="#info">책 정보로 건너뛰기 <span aria-hidden="true">↓</span></a>
+    <!-- 1. 책장: 화면을 가득 채운 책장 그림 위에 제목, 달 버튼, 이달의 책 한 권이 있어요.
+         책을 누르면 책장에서 꺼내 펼쳐요. 펼친 책의 왼쪽 쪽은 도서 정보, 오른쪽 쪽은 책 설명이에요.
+         picks.js가 data.js의 monthlyPicks(내용)와 pickShelf(책장 그림)를 가져와 그려요.
+         넓은 화면에서는 책이 날아와 책장 앞에서 펼쳐지고, 휴대폰에서는 책장 아래에 펼쳐져요.
+         움직임 줄이기가 켜져 있으면 움직임 없이 바로 펼쳐요 -->
+    <section class="tome" id="scene" aria-labelledby="pick-heading">
+      <div class="tome-stage" id="tome-stage">
+        <div class="tome-view" id="tome-view">
+          <div class="tome-shelf" id="shelf" aria-hidden="true"></div>
+          <div class="tome-head">
+            <h1 id="pick-heading">이달의 책</h1>
+            <div class="tome-months" id="month-buttons" role="group" aria-label="달 고르기"></div>
+          </div>
+          <div class="tome-slot" id="tome-slot"></div>
+        </div>
+
+        <!-- 펼친 책: 왼쪽 쪽(도서 정보)과 오른쪽 쪽(책 설명), 책을 다시 꽂는 버튼 -->
+        <div class="tome-spread" id="info" hidden>
+          <div class="tome-book" id="tome-book">
+            <div class="tome-page tome-page--info">
+              <p class="tome-running" aria-hidden="true">도서 정보</p>
+              <h2 class="tome-title" id="tome-title" tabindex="-1"></h2>
+              <p class="tome-author" id="tome-author"></p>
+              <div class="tome-rule" aria-hidden="true"></div>
+              <div class="tome-info" id="pick-info"></div>
+            </div>
+            <div class="tome-page tome-page--about" id="tome-about">
+              <p class="tome-running" aria-hidden="true">책 설명</p>
+            </div>
+          </div>
+          <p class="tome-close-row"><button class="tome-close" id="tome-close" type="button">책장에 다시 꽂기</button></p>
+        </div>
       </div>
     </section>
 
-    <!-- 3. 책 정보: 지은이, 출판사, 청구기호, 위치, 대출 상태, 서가 위치 보기 버튼 -->
-    <section class="section container" id="info" aria-labelledby="info-title">
-      <div class="section-head reveal-item">
-        <h2 id="info-title">책 정보</h2>
-      </div>
-      <div class="card pick-info reveal-item" id="pick-info"></div>
-    </section>
-
-    <!-- 4. 함께 읽으면 좋은 책: 세 권, 제목과 추천 이유 -->
-    <section class="section container" aria-labelledby="together-title">
-      <div class="section-head reveal-item">
-        <h2 id="together-title">함께 읽으면 좋은 책</h2>
-      </div>
+    <!-- 2. 함께 읽으면 좋은 책: 세 권. 옛 도서관의 목록 카드처럼 보여요 -->
+    <section class="tome-section container" aria-labelledby="together-title">
+      <h2 class="tome-section-title reveal-item" id="together-title">함께 읽으면 좋은 책</h2>
       <ul class="together" id="together" role="list"></ul>
     </section>
 
-    <!-- 5. 한 줄 감상: 이름 없이 남기는 글칸 하나와 남기기 버튼 -->
-    <section class="section container" aria-labelledby="comments-title">
-      <div class="section-head reveal-item">
-        <h2 id="comments-title">한 줄 감상</h2>
-      </div>
-      <div class="card comments reveal-item">
+    <!-- 3. 한 줄 감상: 이름 없이 남기는 글칸 하나와 남기기 버튼. 줄 쳐진 방명록 종이처럼 보여요 -->
+    <section class="tome-section container" aria-labelledby="comments-title">
+      <h2 class="tome-section-title reveal-item" id="comments-title">한 줄 감상</h2>
+      <div class="guestbook reveal-item">
         <form class="comment-form" id="comment-form">
           <label class="visually-hidden" for="comment-input">한 줄 감상</label>
           <input class="text-input" id="comment-input" type="text" maxlength="60" placeholder="한 줄 남겨 보세요" autocomplete="off" aria-describedby="comment-help">
@@ -127,7 +130,7 @@
     </section>
 
     <!-- 책장 그림의 출처: data.js의 pickShelf.credit. 그림을 쓸 때만 보여요 -->
-    <p class="container small-note small-note--on-bg page-credit" id="shelf-credit" hidden></p>
+    <p class="container page-credit" id="shelf-credit" hidden></p>
   </main>
 
   <!-- 바닥글: 모든 페이지가 똑같아요. 운영 시간은 사이트에서 여기에만 적어요 -->

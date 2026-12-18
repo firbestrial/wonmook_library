@@ -100,12 +100,10 @@ const LIBRARY_DATA = {
         숫자는 모두 그림의 왼쪽 위에서 잰 픽셀이에요. */
   pickShelf: {
     image: "images/shelf.webp",       // 또렷한 책장 그림
-    soft: "images/shelf-soft.webp",   // 같은 그림을 흐리게 줄여 둔 것 (책을 꺼낸 뒤의 배경)
-    width: 1186,                      // 그림의 가로
+    soft: "images/shelf-soft.webp",   // 같은 그림을 흐리게 줄여 둔 것 (책을 펼친 뒤의 배경)
+    width: 1376,                      // 그림의 가로
     height: 768,                      // 그림의 세로
-    slot: { right: 724, bottom: 296, height: 206 },  // 이달의 책이 꽂힐 자리: 책등의 오른쪽 끝, 선반 윗면, 책의 키
-    focus: [50, 30],                  // 스크롤 장면에서 그림이 넘칠 때 보여 줄 곳 (가로 %, 세로 %)
-    bandFocus: [50, 10],              // 멈춘 장면의 책장 띠에서 보여 줄 곳
+    slot: { right: 660, bottom: 725, height: 184, width: 44 },  // 이달의 책이 꽂힐 자리: 책등의 오른쪽 끝, 선반 윗면, 책의 키, 책등의 두께
     credit: "책장 사진은 AI(Gemini)로 만든 그림이에요.",  // 페이지 맨 아래에 작게 적는 출처. 직접 찍은 사진으로 바꾸면 지워요
   },
 
