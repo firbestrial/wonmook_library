@@ -189,7 +189,9 @@
       if (!text) return;
       const label = text.match(/^\[\s*(.+?)\s*\]$/);
       if (label) {
-        words.append(el("p", "poster-label", label[1]));
+        const tag = el("p", "poster-label");
+        tag.append(el("span", null, label[1]));
+        words.append(tag);
         list = null;
         return;
       }

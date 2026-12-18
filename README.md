@@ -175,7 +175,7 @@
 ## 그림 출처
 - `images/shelf.webp`: Gemini로 만든 그림이에요(AI 생성). 이달의 책 페이지 맨 아래에도 그렇게 적혀 있어요. 직접 찍은 서가 사진으로 바꾸면 `pickShelf`의 `credit`을 지우거나 고쳐 주세요.
 - `images/share.png`: 사이트의 아이콘과 도서관 이름으로 만든 그림이에요(1200×600). 도서관 이름을 바꾸면 이 그림도 새로 만들어야 해요.
-- `images/poster-tree.svg`: 겨울방학 안내판(공지)의 크리스마스 트리. 도서관 안내판 사진을 보고 코드로 새로 그렸어요. 공지의 `poster: { look: "christmas" }`가 써요.
+- `images/poster-tree.svg`: 겨울방학 안내판(공지)의 크리스마스 트리. 도서관 안내판 사진을 보고 코드로 새로 그렸어요. 트리 위 MERRY X-MAS 글자는 Bodoni Moda(OFL 글꼴)의 글자 모양을 그림으로 옮긴 것이에요. 공지의 `poster: { look: "christmas" }`가 써요.
 - `images/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`: 사이트의 주소창 아이콘(파란 바탕의 펼친 책)을 크기에 맞춰 그린 홈 화면 아이콘이에요.
 
 ## 아직 없는 것
