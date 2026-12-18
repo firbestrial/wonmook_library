@@ -205,11 +205,7 @@
       }
 
       // 어디에도 없는 경우: 글자가 조금 틀렸을 수 있으니 비슷한 책을 보여 줘요
-      const request = el("a", null, "희망 도서로 신청");
-      request.href = "guide.html#request";
-      const lead = el("p");
-      lead.append("찾는 책이 없어요. 다른 낱말로 찾아보거나 ", request, "해 보세요.");
-      row.append(lead);
+      row.append(el("p", null, "찾는 책이 없어요. 다른 낱말로 찾아보세요."));
 
       const near = C.similar(state.q, 3);
       if (near.length > 0) {

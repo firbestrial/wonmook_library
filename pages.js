@@ -204,14 +204,6 @@
       else note.hidden = true;
     }
 
-    // 희망 도서 신청
-    const request = document.getElementById("request-lines");
-    if (request) {
-      (guide.request || []).forEach(function (line) {
-        request.append(el("p", null, line));
-      });
-    }
-
     // 책장마다의 분류 번호 범위표. 벽 책장은 칸 범위가 없어서 한 줄로 묶어요
     const table = document.getElementById("range-rows");
     const shelves = data.shelves || [];

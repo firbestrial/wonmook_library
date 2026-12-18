@@ -58,7 +58,7 @@
     event: ["date", "title", "place", "desc"],
     book: ["title", "author", "cover"],
     notice: ["date", "title", "body"],
-    guide: ["loan", "loanNote", "request"],
+    guide: ["loan", "loanNote", "request"],   // request(예전의 희망 도서 신청 글)는 이제 쓰지 않아서 새 파일에 담지 않아요
   };
 
   let lastId = 0;
@@ -151,7 +151,7 @@
         row = list(row);
         return { id: newId(), name: text(row[0]), value: text(row[1]) };
       }),
-      guide: { id: "guide", loanNote: text(guide.loanNote), request: toLines(guide.request), more: rest(guide, KNOWN.guide) },
+      guide: { id: "guide", loanNote: text(guide.loanNote), more: rest(guide, KNOWN.guide) },
       // 이 화면에서 고치지 않는 것(책장 사진, 서가, 배치도)은 그대로 들고 있다가 파일에 다시 담아요
       keep: { pickShelf: data.pickShelf, shelves: data.shelves, shelfCells: data.shelfCells, places: data.places, more: rest(data, KNOWN.top) },
     };
@@ -405,15 +405,8 @@
     });
     add(
       "    ],",
-      "    loanNote: " + quote(clean(content.guide.loanNote)) + ",",
-      "",
-      "    // 희망 도서 신청: 한 칸이 한 줄",
-      "    request: ["
+      "    loanNote: " + quote(clean(content.guide.loanNote)) + ","
     );
-    fromLines(content.guide.request).forEach(function (line) {
-      add("      " + quote(line) + ",");
-    });
-    add("    ],");
     Object.keys(content.guide.more || {}).forEach(function (name) {
       add("    " + keyName(name) + ": " + literal(content.guide.more[name]) + ",");
     });
@@ -1126,8 +1119,7 @@
     const box = byId("guide-texts");
     box.textContent = "";
     box.append(
-      makeField(model.guide, "loanNote", "대출·반납 안내 아래에 덧붙이는 글", { kind: "area", rows: 2 }),
-      makeField(model.guide, "request", "희망 도서 신청", { kind: "area", rows: 4, help: "한 줄이 화면의 한 줄이에요." })
+      makeField(model.guide, "loanNote", "대출·반납 안내 아래에 덧붙이는 글", { kind: "area", rows: 2 })
     );
   }
 
@@ -1504,7 +1496,7 @@
         loan: content.loan.map(function (item) {
           return { id: newId(), name: text(item.name), value: text(item.value) };
         }),
-        guide: { id: "guide", loanNote: text(content.guide.loanNote), request: text(content.guide.request), more: content.guide.more && typeof content.guide.more === "object" ? content.guide.more : {} },
+        guide: { id: "guide", loanNote: text(content.guide.loanNote), more: content.guide.more && typeof content.guide.more === "object" ? content.guide.more : {} },
         // 고치지 않는 부분은 늘 지금 사이트의 것을 써요
         keep: original.keep,
       },

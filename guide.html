@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>이용 안내 | 원묵 도서관</title>
-  <meta name="description" content="원묵 도서관의 대출과 반납 안내, 희망 도서 신청, 서가 지도예요.">
+  <meta name="description" content="원묵 도서관의 대출과 반납 안내, 서가 지도예요.">
   <meta name="theme-color" content="#F3F4F6">
   <meta name="color-scheme" content="light dark">
 
@@ -13,7 +13,7 @@
        <meta property="og:image" content="https://사이트 주소/images/share.png"> -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="이용 안내 | 원묵 도서관">
-  <meta property="og:description" content="원묵 도서관의 대출과 반납 안내, 희망 도서 신청, 서가 지도예요.">
+  <meta property="og:description" content="원묵 도서관의 대출과 반납 안내, 서가 지도예요.">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
 
@@ -66,12 +66,11 @@
 
   <main id="main" tabindex="-1" data-page="guide">
 
-    <!-- 제목과 차례: 이용 안내 안에 세 가지가 있어요 -->
+    <!-- 제목과 차례: 이용 안내 안에 두 가지가 있어요 -->
     <section class="page-head container">
       <h1>이용 안내</h1>
       <nav class="choice-row" aria-label="이용 안내 차례">
         <a class="choice" href="#loan">대출·반납 안내</a>
-        <a class="choice" href="#request">희망 도서 신청</a>
         <a class="choice" href="#map">서가 지도</a>
       </nav>
     </section>
@@ -91,18 +90,7 @@
       </div>
     </section>
 
-    <!-- 2. 희망 도서 신청: 내용은 data.js의 guide.request -->
-    <section class="section container guide-section" id="request" aria-labelledby="request-title">
-      <div class="section-head reveal-item">
-        <h2 id="request-title">희망 도서 신청</h2>
-      </div>
-      <div class="card guide-card reveal-item">
-        <div class="guide-lines" id="request-lines"></div>
-        <a class="text-link text-link--line" href="search.html">도서관에 있는 책인지 먼저 찾아보기</a>
-      </div>
-    </section>
-
-    <!-- 3. 서가 지도: 배치도와 책장마다의 분류 번호 범위표. 내용은 data.js의 shelves와 shelfCells.
+    <!-- 2. 서가 지도: 배치도와 책장마다의 분류 번호 범위표. 내용은 data.js의 shelves와 shelfCells.
          책 정보에서 "서가 위치 보기"를 누르면 그 칸이 배치도와 표에 파랗게 표시되고,
          시리즈물이 있을 수 있는 벽 책장에도 불이 켜져요 -->
     <section class="section container guide-section" id="map" aria-labelledby="map-title">

@@ -819,15 +819,6 @@ details[open] .notice-chevron {
   color: var(--muted);
 }
 
-.guide-lines {
-  display: grid;
-  gap: 8px;
-}
-
-.guide-lines + .text-link {
-  margin-top: 8px;
-}
-
 /* 분류 번호 범위표 */
 .range-table {
   width: 100%;
