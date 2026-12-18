@@ -199,6 +199,7 @@ const LIBRARY_DATA = {
           id      주소에 쓰는 이름 (영어와 숫자). 칸 범위(shelfCells)의 앞부분과 같아요
           name    화면에 나오는 이름
           faces   양면 책장의 칸 수 (왼쪽 면과 오른쪽 면에 각각). 1칸이 위쪽 벽 쪽이에요
+          sides   양면 책장의 면에 붙은 이름표 [왼쪽 면, 오른쪽 면]. 책의 위치를 "M면 3칸"처럼 이 이름으로 알려 줘요
           wall    벽 책장. 칸 범위 없이 통으로 그려요. 시리즈물처럼 벽에 꽂힌 책이 있어서,
                   책 위치를 보여 줄 때마다 벽 책장에도 늘 불을 켜요
           map     배치도에서의 자리. 모눈 위에 col(왼쪽에서 몇째 칸), row(위에서 몇째 줄),
@@ -232,19 +233,19 @@ const LIBRARY_DATA = {
     { id: "T24", name: "위쪽 벽 24번 책장", wall: true, map: { col: 47, row: 1, wide: 2, tall: 1 } },
 
     // 가운데 책장 11개
-    { id: "F01", name: "가운데 1번 책장", faces: 4, map: { col: 3, row: 3, wide: 2, tall: 8 } },
-    { id: "F02", name: "가운데 2번 책장", faces: 4, map: { col: 7, row: 3, wide: 2, tall: 8 } },
-    { id: "F03", name: "가운데 3번 책장", faces: 4, map: { col: 11, row: 3, wide: 2, tall: 8 } },
-    { id: "F04", name: "가운데 4번 책장", faces: 4, map: { col: 15, row: 3, wide: 2, tall: 8 } },
-    { id: "F05", name: "가운데 5번 책장", faces: 4, map: { col: 19, row: 3, wide: 2, tall: 8 } },
-    { id: "F06", name: "가운데 6번 책장", faces: 4, map: { col: 23, row: 3, wide: 2, tall: 8 } },
-    { id: "F07", name: "가운데 7번 책장", faces: 4, map: { col: 27, row: 3, wide: 2, tall: 8 } },
-    { id: "F08", name: "가운데 8번 책장", faces: 4, map: { col: 31, row: 3, wide: 2, tall: 8 } },
-    { id: "F09", name: "가운데 9번 책장", faces: 4, map: { col: 35, row: 3, wide: 2, tall: 8 } },
-    { id: "F10", name: "가운데 10번 책장", faces: 4, map: { col: 39, row: 3, wide: 2, tall: 8 } },
-    { id: "F11", name: "가운데 11번 책장", faces: 4, map: { col: 43, row: 3, wide: 2, tall: 8 } },
+    { id: "F01", name: "가운데 1번 책장", faces: 4, sides: ["A", "B"], map: { col: 3, row: 3, wide: 2, tall: 8 } },
+    { id: "F02", name: "가운데 2번 책장", faces: 4, sides: ["C", "D"], map: { col: 7, row: 3, wide: 2, tall: 8 } },
+    { id: "F03", name: "가운데 3번 책장", faces: 4, sides: ["E", "F"], map: { col: 11, row: 3, wide: 2, tall: 8 } },
+    { id: "F04", name: "가운데 4번 책장", faces: 4, sides: ["G", "H"], map: { col: 15, row: 3, wide: 2, tall: 8 } },
+    { id: "F05", name: "가운데 5번 책장", faces: 4, sides: ["I", "J"], map: { col: 19, row: 3, wide: 2, tall: 8 } },
+    { id: "F06", name: "가운데 6번 책장", faces: 4, sides: ["K", "L"], map: { col: 23, row: 3, wide: 2, tall: 8 } },
+    { id: "F07", name: "가운데 7번 책장", faces: 4, sides: ["M", "N"], map: { col: 27, row: 3, wide: 2, tall: 8 } },
+    { id: "F08", name: "가운데 8번 책장", faces: 4, sides: ["O", "P"], map: { col: 31, row: 3, wide: 2, tall: 8 } },
+    { id: "F09", name: "가운데 9번 책장", faces: 4, sides: ["Q", "R"], map: { col: 35, row: 3, wide: 2, tall: 8 } },
+    { id: "F10", name: "가운데 10번 책장", faces: 4, sides: ["S", "T"], map: { col: 39, row: 3, wide: 2, tall: 8 } },
+    { id: "F11", name: "가운데 11번 책장", faces: 4, sides: ["U", "V"], map: { col: 43, row: 3, wide: 2, tall: 8 } },
 
-    // 옆 벽 책장 9개
+    // 옆 벽 책장 8개
     { id: "S01", name: "옆 벽 1번 책장", wall: true, map: { col: 49, row: 3, wide: 2, tall: 1 } },
     { id: "S02", name: "옆 벽 2번 책장", wall: true, map: { col: 49, row: 4, wide: 2, tall: 1 } },
     { id: "S03", name: "옆 벽 3번 책장", wall: true, map: { col: 49, row: 5, wide: 2, tall: 1 } },
@@ -253,7 +254,6 @@ const LIBRARY_DATA = {
     { id: "S06", name: "옆 벽 6번 책장", wall: true, map: { col: 49, row: 8, wide: 2, tall: 1 } },
     { id: "S07", name: "옆 벽 7번 책장", wall: true, map: { col: 49, row: 9, wide: 2, tall: 1 } },
     { id: "S08", name: "옆 벽 8번 책장", wall: true, map: { col: 49, row: 10, wide: 2, tall: 1 } },
-    { id: "S09", name: "옆 벽 9번 책장", wall: true, map: { col: 49, row: 11, wide: 2, tall: 1 } },
   ],
 
   /* 가운데 책장의 칸마다 꽂혀 있는 책의 청구기호 범위: s(처음 책)부터 e(끝 책)까지.

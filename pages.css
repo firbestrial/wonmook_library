@@ -958,6 +958,18 @@ details[open] .notice-chevron {
   font-weight: 700;
 }
 
+.range-sides {                 /* 책장 이름 아래의 면 이름표: "M·N면" */
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.range-table tr.is-here .range-sides {
+  color: inherit;
+}
+
 /* 배치도: data.js의 map(col, row, wide, tall)을 모눈 위에 올려요.
    모눈의 칸 수(--floor-cols, --floor-rows)는 가장 먼 자리에 맞춰 pages.js가 정해요 */
 :root {
@@ -1083,6 +1095,22 @@ details[open] .notice-chevron {
   font-weight: 700;
   line-height: 1;
   color: var(--muted-on-bg);
+}
+
+.floor-sides {                 /* 가운데 책장 바로 위의 면 이름표(A~V): 면마다 그 면 위에 */
+  display: grid;
+  grid-template-columns: repeat(var(--side-cols, 4), minmax(0, 1fr));
+  align-items: end;
+  padding-bottom: 3px;
+  font-size: 12px;             /* 번호처럼 글자 크기 설정과 상관없이 같은 크기 (표와 글에 같은 이름이 있어요) */
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted-on-bg);
+  text-align: center;
+}
+
+.floor-side.is-here {          /* 찾는 책이 있는 면 */
+  color: var(--accent);
 }
 
 /* 찾는 책이 있는 책장을 크게 그린 표: 칸마다 청구기호 범위, 찾는 칸은 파랗게 */
@@ -1406,7 +1434,8 @@ details[open] .notice-chevron {
   }
 
   .floor-num,
-  .floor-case-num {
+  .floor-case-num,
+  .floor-sides {
     font-size: min(12px, 2.6vw);
   }
 
@@ -1419,6 +1448,13 @@ details[open] .notice-chevron {
 @media (max-width: 560px) {
   .floor-num {                 /* 벽 책장이 너무 좁아서 번호는 표와 글로만 */
     display: none;
+  }
+
+  .floor-sides {               /* 면 하나가 글자보다 좁아서, 두 이름을 책장 위 가운데에 붙여 써요 */
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10px;
   }
 
   .poster {                    /* 좁은 화면: 글 아래에 그림을 작게 */
@@ -1588,6 +1624,16 @@ details[open] .notice-chevron {
   .floor-num {                 /* 종이에서는 좁은 종이에도 번호를 다 찍어요 (vw는 종이의 폭) */
     display: inline;
     font-size: min(12px, 1.8vw);
+  }
+
+  .floor-sides {
+    display: grid;
+    font-size: min(12px, 1.8vw);
+  }
+
+  .range-sides {               /* 종이에서는 책장 이름 옆에 붙여서 표가 길어지지 않게 */
+    display: inline;
+    margin: 0 0 0 4px;
   }
 
   .case-zoom {

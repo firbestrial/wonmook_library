@@ -280,11 +280,13 @@
       return shelf.wall;
     });
     if (table && C) {
-      const addRow = function (id, name, numbers, label) {
+      const addRow = function (id, name, numbers, label, sides) {
         const row = document.createElement("tr");
         row.id = "row-" + id;
         const head = el("th", null, name);
         head.scope = "row";
+        // 면에 붙은 이름표: "가운데 7번 책장" 아래에 작게 "M·N면"
+        if (sides) head.append(" ", el("span", "range-sides", sides));
         // "199.1~325.04"처럼 긴 범위는 좁은 화면에서 ~ 뒤에서 줄을 바꿀 수 있게 해요
         const range = el("td", "range-numbers");
         numbers.split("~").forEach(function (part, index) {
@@ -296,7 +298,8 @@
       };
       shelves.forEach(function (shelf) {
         if (shelf.wall) return;
-        addRow(shelf.id, C.shelfName(shelf), C.shelfRange(shelf) || "모든 번호", shelf.label || C.shelfClasses(shelf));
+        const sides = shelf.faces ? sideLabels(shelf) : [];
+        addRow(shelf.id, C.shelfName(shelf), C.shelfRange(shelf) || "모든 번호", shelf.label || C.shelfClasses(shelf), sides.length ? sides.join("·") + "면" : "");
       });
       if (walls.length) addRow("wall", "벽 책장", "칸 범위 없음", "시리즈물이 있을 수 있어요");
     }
@@ -353,6 +356,27 @@
           const label = el("span", "floor-case-num", numberOf(shelf));
           placeBelow(label, shelf.map);
           floor.append(label);
+          // 면에 붙은 이름표(A~V)는 책장 바로 위 줄에, 면마다 그 면 위에
+          const sides = sideLabels(shelf);
+          if (sides.length && shelf.map.row > 1) {
+            // 책장 번호처럼 양옆 통로까지 쓰고, 그 안에서 면마다 그 면 위의 칸에 놓아요
+            const wide = shelf.map.wide || 1;
+            const from = Math.max(1, shelf.map.col - 1);
+            const to = shelf.map.col + wide + 1;
+            const tags = el("span", "floor-sides");
+            tags.style.gridColumn = from + " / " + to;
+            tags.style.gridRow = String(shelf.map.row - 1);
+            tags.style.setProperty("--side-cols", to - from);
+            const half = Math.max(1, Math.floor(wide / 2));
+            ["L", "R"].forEach(function (face, side) {
+              const tag = el("span", "floor-side", sides[side]);
+              tag.id = "side-" + shelf.id + "-" + face;
+              const start = shelf.map.col - from + 1 + side * half;
+              tag.style.gridColumn = start + " / span " + (side === 0 ? half : Math.max(1, wide - half));
+              tags.append(tag);
+            });
+            floor.append(tags);
+          }
         } else {
           const spot = el("div", "floor-spot", shelf.short || shelf.id);
           spot.id = "spot-" + shelf.id;
@@ -404,8 +428,27 @@
     let text = "도서관 배치도. " + parts.join(", ") + "가 있어요. 번호는 왼쪽부터, 옆 벽은 위에서부터 세요.";
     if (faces.length) {
       text += " " + faces[0].key + " 책장은 양면 책장이라 왼쪽 면과 오른쪽 면에 칸이 " + faces[0].faces + "개씩 있고, 위쪽 벽 쪽이 1칸이에요.";
+      // 면 이름표: "1번 책장 왼쪽 면이 A면, 오른쪽 면이 B면이고, 이렇게 차례로 11번 책장 오른쪽 면이 V면이에요."
+      const named = shelves.filter(function (shelf) {
+        return shelf.faces && sideLabels(shelf).length === 2;
+      });
+      if (named.length) {
+        const C = window.Catalog;
+        const first = named[0], last = named[named.length - 1];
+        const firstSides = sideLabels(first), lastSides = sideLabels(last);
+        text += " 면마다 이름표가 붙어 있어요. " + C.shelfName(first) + " 왼쪽 면이 " + firstSides[0] + "면, 오른쪽 면이 " + firstSides[1] + "면";
+        text += named.length > 1 ? "이고, 이렇게 차례로 " + C.shelfName(last) + " 오른쪽 면이 " + lastSides[1] + "면이에요." : "이에요.";
+      }
     }
     return text;
+  }
+
+  // 양면 책장의 면 이름표 [왼쪽, 오른쪽]. 둘 다 적혀 있을 때만, 아니면 빈 목록
+  function sideLabels(shelf) {
+    const sides = shelf && Array.isArray(shelf.sides) ? shelf.sides.map(function (side) {
+      return String(side || "").trim();
+    }) : [];
+    return sides.length >= 2 && sides[0] && sides[1] ? sides.slice(0, 2) : [];
   }
 
   // 찾는 책이 있는 책장을 크게: 칸마다 꽂힌 책의 청구기호 범위를 적은 표. 찾는 칸은 파랗게.
@@ -418,8 +461,10 @@
     table.append(el("caption", null, bookcase.name + "의 칸"));
     const head = document.createElement("tr");
     head.append(el("td"));
-    ["왼쪽 면", "오른쪽 면"].forEach(function (name) {
-      const th = el("th", null, name);
+    const C = window.Catalog;
+    const sides = sideLabels(bookcase);
+    ["L", "R"].forEach(function (face, side) {
+      const th = el("th", null, sides[side] ? (face === "L" ? "왼쪽 " : "오른쪽 ") + sides[side] + "면" : C.faceName(bookcase, face));
       th.scope = "col";
       head.append(th);
     });
@@ -514,7 +559,10 @@
       message = "이 책은 가운데 책장의 칸 범위에 없어서 벽 책장에 있을 거예요. 배치도의 벽 책장에 모두 불을 켰어요.";
     } else if (spot.bookcase) {
       mark("spot-" + spot.bookcase.id, "is-here");
-      if (spot.cell) mark("cell-" + spot.id, "is-here");
+      if (spot.cell) {
+        mark("cell-" + spot.id, "is-here");
+        mark("side-" + spot.bookcase.id + "-" + spot.face, "is-here");   // 배치도 위의 면 이름표도
+      }
       mark("row-" + spot.bookcase.id, "is-here");
       message = "찾는 책은 " + spot.name + "에 있어요. 배치도와 표에 파랗게 표시했어요.";
       if (zoom) showBookcase(zoom, spot);

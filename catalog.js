@@ -111,6 +111,13 @@
   }
 
   const FACES = { L: "왼쪽", R: "오른쪽" };
+
+  // 양면 책장의 면 이름: 이름표(sides)가 있으면 "M면", 없으면 "왼쪽 면"
+  function faceName(bookcase, face) {
+    const sides = bookcase && Array.isArray(bookcase.sides) ? bookcase.sides : [];
+    const label = String(sides[face === "R" ? 1 : 0] || "").trim();
+    return label ? label + "면" : FACES[face] + " 면";
+  }
   const walls = shelves.filter(function (shelf) {
     return shelf.wall;
   });
@@ -134,7 +141,7 @@
       bookcase: bookcase,
       place: {
         id: code,
-        name: shelfName(bookcase) + " " + FACES[parts[2]] + " 면 " + Number(parts[3]) + "칸",
+        name: shelfName(bookcase) + " " + faceName(bookcase, parts[2]) + " " + Number(parts[3]) + "칸",
         bookcase: bookcase,
         face: parts[2],
         cell: Number(parts[3]),
@@ -1109,6 +1116,7 @@
     suggest: suggest,
     similar: similar,
     shelfName: shelfName,
+    faceName: faceName,
     shelfLink: shelfLink,
     shelfRange: shelfRange,
     shelfClasses: shelfClasses,
