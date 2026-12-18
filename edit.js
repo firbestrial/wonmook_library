@@ -372,7 +372,9 @@
     // 4. 공지
     add(
       "  /* 4. 공지: 순서는 상관없어요. 메인 화면에는 최근 " + counts.notices + "개, 공지 페이지에는 모두 나와요.",
-      "        body는 공지 글이에요. 한 칸이 한 문단이고, 없으면 제목과 날짜만 보여요. */",
+      "        body는 공지 글이에요. 한 칸이 한 문단이고, 없으면 제목과 날짜만 보여요.",
+      "        poster가 있는 공지는 도서관 앞에 붙인 안내판 모양으로 보여요. 그때는 body의 한 칸이 안내판의 한 줄이고,",
+      "        [휴관안내]처럼 대괄호로 묶은 줄은 종이 띠 제목, •로 시작하는 줄은 점을 찍은 줄이에요. */",
       "  notices: ["
     );
     byDate(content.notices, -1).forEach(function (notice) {
@@ -911,6 +913,9 @@
   }
 
   // 공지
+  // 안내판 모양 공지(poster)의 글칸 도움말. 안내판의 모양과 큰 제목은 data.js의 poster에 적혀 있고, 여기서는 그대로 지켜요
+  const POSTER_HELP = "안내판 모양으로 보이는 공지예요. 한 줄이 안내판의 한 줄이고, [휴관안내]처럼 대괄호로 묶은 줄은 종이 띠 제목, •로 시작하는 줄은 점을 찍은 줄이에요.";
+
   function noticeSummary(notice) {
     const date = isDate(notice.date) ? L.shortDate(L.toDate(notice.date)) + " " : "";
     return date + (clean(notice.title) || "제목 없는 공지");
@@ -931,7 +936,7 @@
       fields.append(
         makeField(notice, "date", "날짜", { kind: "date", after: fold.rename }),
         makeField(notice, "title", "제목", { after: fold.rename }),
-        makeField(notice, "body", "글", { kind: "area", rows: 4, help: "한 줄이 한 문단이에요. 비워 두면 제목과 날짜만 보여요." })
+        makeField(notice, "body", "글", { kind: "area", rows: notice.more.poster ? 7 : 4, help: notice.more.poster ? POSTER_HELP : "한 줄이 한 문단이에요. 비워 두면 제목과 날짜만 보여요." })
       );
       const foot = el("div", "edit-foot");
       foot.append(fold.remove);

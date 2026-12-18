@@ -104,7 +104,8 @@
 
 
   /* 2. 공지 ----------------------------------------------------
-     모든 공지를 최근 날짜부터. 글(body)이 있는 공지는 누르면 펼쳐져요. */
+     모든 공지를 최근 날짜부터. 글(body)이 있는 공지는 누르면 펼쳐져요.
+     poster가 있는 공지는 글을 안내판 모양으로 보여 줘요(makePoster). */
 
   function renderNoticesPage() {
     const list = document.getElementById("notice-all");
@@ -143,9 +144,14 @@
         const summary = el("summary", "notice-row");
         summary.append(title, date, L.hideFromReader(el("span", "notice-chevron")));
         const body = el("div", "notice-body");
-        paragraphs.forEach(function (paragraph) {
-          body.append(el("p", null, paragraph));
-        });
+        if (item.info.poster) {
+          body.classList.add("notice-body--poster");
+          body.append(makePoster(item.info.poster, paragraphs, item.info.title));
+        } else {
+          paragraphs.forEach(function (paragraph) {
+            body.append(el("p", null, paragraph));
+          });
+        }
         details.append(summary, body);
         row.append(details);
       }
@@ -153,10 +159,73 @@
     });
   }
 
+  /* 안내판 모양 공지 (poster)
+     도서관 앞에 붙인 안내판을 그대로 옮겨요. data.js에는 이렇게 적어요.
+       poster: { look: "christmas", title: ["2026 겨울방학", "대출 권수 확대."] }
+     look은 안내판의 그림(POSTER_LOOKS), title은 안내판의 큰 제목이에요. 한 칸이 한 줄이고, 없으면 공지 제목을 써요.
+     글(body)의 한 칸이 안내판의 한 줄이에요. [휴관안내]처럼 대괄호로 묶은 줄은 종이 띠 제목,
+     •로 시작하는 줄은 점을 찍은 줄, 나머지는 바로 위 줄에 이어지는 줄이에요. */
+  const POSTER_LOOKS = {
+    christmas: { art: "images/poster-tree.svg", width: 320, height: 440 },  // 빨간 바탕에 트리
+  };
+
+  function makePoster(poster, lines, noticeTitle) {
+    const info = poster && typeof poster === "object" ? poster : {};
+    const look = POSTER_LOOKS[typeof poster === "string" ? poster : info.look] || null;
+    const box = el("div", "poster" + (look ? " poster--art" : ""));
+    const words = el("div", "poster-words");
+
+    // 큰 제목은 바로 위 공지 제목과 같은 말이라 화면 낭독기는 한 번만 읽어요
+    const title = L.hideFromReader(el("p", "poster-title"));
+    [].concat(info.title || noticeTitle).forEach(function (line, index) {
+      if (index > 0) title.append(document.createElement("br"));
+      title.append(String(line));
+    });
+    words.append(title);
+
+    let list = null;
+    lines.forEach(function (line) {
+      const text = String(line).trim();
+      if (!text) return;
+      const label = text.match(/^\[\s*(.+?)\s*\]$/);
+      if (label) {
+        words.append(el("p", "poster-label", label[1]));
+        list = null;
+        return;
+      }
+      if (!list) {
+        list = el("ul", "poster-lines");
+        list.setAttribute("role", "list");
+        words.append(list);
+      }
+      const dot = text.match(/^[•●]\s*(.*)$/);
+      list.append(el("li", dot ? "is-dot" : "is-more", dot ? dot[1] : text));
+    });
+    box.append(words);
+
+    if (look) {
+      const art = el("img", "poster-art");
+      art.src = look.art;
+      art.alt = "";
+      art.width = look.width;
+      art.height = look.height;
+      art.decoding = "async";
+      box.append(art);
+    }
+    return box;
+  }
+
   // 메인 화면에서 넘어온 공지는 펼쳐서 보여 줘요
   function openNotice(target) {
     const details = target.querySelector("details");
     if (details) details.open = true;
+  }
+
+  // 따로 가리킨 공지가 없을 때, 맨 위 공지가 안내판이면 처음부터 펼쳐 둬요
+  function openNewestPoster() {
+    const first = document.querySelector("#notice-all .notice-item");
+    const details = first && first.querySelector("details");
+    if (details && first.querySelector(".poster")) details.open = true;
   }
 
 
@@ -581,7 +650,7 @@
   } else if (page === "notices") {
     renderNoticesPage();
     L.refreshReveal();
-    pointAtTarget(openNotice);
+    if (!pointAtTarget(openNotice)) openNewestPoster();
     window.addEventListener("hashchange", function () {
       pointAtTarget(openNotice);
     });
