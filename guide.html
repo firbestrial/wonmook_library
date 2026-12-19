@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>이용 안내 | 원묵 도서관</title>
-  <meta name="description" content="원묵 도서관의 대출과 반납 안내, 희망 도서 신청, 서가 지도예요.">
-  <meta name="theme-color" content="#F3F4F6">
+  <meta name="description" content="원묵 도서관의 대출과 반납 안내, 서가 지도예요.">
+  <meta name="theme-color" content="#F4F3EF">
   <meta name="color-scheme" content="light dark">
 
   <!-- 링크를 보낼 때 함께 보이는 제목과 설명.
@@ -13,17 +13,18 @@
        <meta property="og:image" content="https://사이트 주소/images/share.png"> -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="이용 안내 | 원묵 도서관">
-  <meta property="og:description" content="원묵 도서관의 대출과 반납 안내, 희망 도서 신청, 서가 지도예요.">
+  <meta property="og:description" content="원묵 도서관의 대출과 반납 안내, 서가 지도예요.">
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B59E6'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E5A4B'/%3E%3Cpath d='M8 9.5h5.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H8zM24 9.5h-5.5A2.5 2.5 0 0 0 16 12v11a2 2 0 0 1 2-2h6z' fill='%23fff'/%3E%3C/svg%3E">
 
   <!-- 휴대폰 홈 화면에 추가했을 때의 이름과 아이콘. 이름과 색은 manifest.webmanifest에 적혀 있어요 -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
-  <!-- 글꼴: Pretendard -->
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 글꼴: 본문은 도서관 안내판과 같은 한양의 Gothic A1, 제목은 Hahmlet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&family=Hahmlet:wght@400..700&display=swap">
 
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="pages.css">
@@ -66,12 +67,11 @@
 
   <main id="main" tabindex="-1" data-page="guide">
 
-    <!-- 제목과 차례: 이용 안내 안에 세 가지가 있어요 -->
+    <!-- 제목과 차례: 이용 안내 안에 두 가지가 있어요 -->
     <section class="page-head container">
       <h1>이용 안내</h1>
       <nav class="choice-row" aria-label="이용 안내 차례">
         <a class="choice" href="#loan">대출·반납 안내</a>
-        <a class="choice" href="#request">희망 도서 신청</a>
         <a class="choice" href="#map">서가 지도</a>
       </nav>
     </section>
@@ -91,19 +91,9 @@
       </div>
     </section>
 
-    <!-- 2. 희망 도서 신청: 내용은 data.js의 guide.request -->
-    <section class="section container guide-section" id="request" aria-labelledby="request-title">
-      <div class="section-head reveal-item">
-        <h2 id="request-title">희망 도서 신청</h2>
-      </div>
-      <div class="card guide-card reveal-item">
-        <div class="guide-lines" id="request-lines"></div>
-        <a class="text-link text-link--line" href="search.html">도서관에 있는 책인지 먼저 찾아보기</a>
-      </div>
-    </section>
-
-    <!-- 3. 서가 지도: 배치도와 분류 번호 범위표. 내용은 data.js의 shelves와 places.
-         책 정보에서 "서가 위치 보기"를 누르면 그 서가가 배치도와 표에 파랗게 표시돼요 -->
+    <!-- 2. 서가 지도: 배치도와 책장마다의 분류 번호 범위표. 내용은 data.js의 shelves와 shelfCells.
+         책 정보에서 "서가 위치 보기"를 누르면 그 칸이 배치도와 표에 초록으로 표시되고,
+         시리즈물이 있을 수 있는 벽 책장에도 불이 켜져요 -->
     <section class="section container guide-section" id="map" aria-labelledby="map-title">
       <div class="section-head reveal-item">
         <h2 id="map-title">서가 지도</h2>
@@ -111,17 +101,18 @@
       <p class="map-here" id="map-here" role="status"></p>
       <div class="card guide-card floor-card reveal-item">
         <div class="floor" id="floor" role="img" aria-label="도서관 배치도"></div>
+        <div class="case-zoom" id="case-zoom" hidden></div>
       </div>
       <div class="card guide-card reveal-item">
         <table class="range-table">
-          <caption class="visually-hidden">서가마다 꽂혀 있는 책의 분류 번호</caption>
+          <caption class="visually-hidden">책장마다 꽂혀 있는 책의 분류 번호</caption>
           <thead>
-            <tr><th scope="col">서가</th><th scope="col">분류 번호</th><th scope="col">어떤 책</th></tr>
+            <tr><th scope="col">책장</th><th scope="col">분류 번호</th><th scope="col">어떤 책</th></tr>
           </thead>
           <tbody id="range-rows"></tbody>
         </table>
       </div>
-      <p class="small-note small-note--on-bg">서가 배치와 분류 번호 범위는 예시예요.</p>
+      <p class="small-note small-note--on-bg">가운데 책장의 칸은 위쪽 벽 쪽부터 1칸, 2칸, 3칸, 4칸이에요. 면마다 붙은 이름표(A, B, C …)는 배치도의 책장 위에 적었어요. 벽 책장은 칸을 나누지 않았어요.</p>
     </section>
   </main>
 
@@ -130,9 +121,8 @@
     <div class="container footer-inner">
       <p class="footer-name">원묵 도서관</p>
       <dl class="footer-info">
-        <div><dt>위치</dt><dd>본관 3층</dd></div>
-        <div><dt>운영 시간</dt><dd>평일 08:30~16:30</dd></div>
-        <div><dt>문의</dt><dd>내선 123</dd></div>
+        <div><dt>위치</dt><dd>원묵고등학교 4층</dd></div>
+        <div><dt>운영 시간</dt><dd>평일 08:00~16:00</dd></div>
       </dl>
     </div>
   </footer>

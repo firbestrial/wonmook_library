@@ -52,13 +52,13 @@
 
   // 이 화면이 다루는 이름들. 여기에 없는 이름으로 적힌 값은 건드리지 않고 그대로 지켜요
   const KNOWN = {
-    top: ["monthlyPicks", "pickShelf", "events", "newBooks", "notices", "guide", "shelves", "places"],
+    top: ["monthlyPicks", "pickShelf", "events", "newBooks", "notices", "guide", "shelves", "shelfCells", "places"],
     pick: ["year", "month", "title", "author", "cover", "quote", "quoteFrom", "intro", "note", "together", "comments"],
     together: ["title", "author", "reason"],
     event: ["date", "title", "place", "desc"],
     book: ["title", "author", "cover"],
     notice: ["date", "title", "body"],
-    guide: ["loan", "loanNote", "request"],
+    guide: ["loan", "loanNote", "request"],   // request(예전의 희망 도서 신청 글)는 이제 쓰지 않아서 새 파일에 담지 않아요
   };
 
   let lastId = 0;
@@ -151,9 +151,9 @@
         row = list(row);
         return { id: newId(), name: text(row[0]), value: text(row[1]) };
       }),
-      guide: { id: "guide", loanNote: text(guide.loanNote), request: toLines(guide.request), more: rest(guide, KNOWN.guide) },
+      guide: { id: "guide", loanNote: text(guide.loanNote), more: rest(guide, KNOWN.guide) },
       // 이 화면에서 고치지 않는 것(책장 사진, 서가, 배치도)은 그대로 들고 있다가 파일에 다시 담아요
-      keep: { pickShelf: data.pickShelf, shelves: data.shelves, places: data.places, more: rest(data, KNOWN.top) },
+      keep: { pickShelf: data.pickShelf, shelves: data.shelves, shelfCells: data.shelfCells, places: data.places, more: rest(data, KNOWN.top) },
     };
   }
 
@@ -242,10 +242,10 @@
 
   const SHELF_NOTES = {
     image: "또렷한 책장 그림",
-    soft: "같은 그림을 흐리게 줄여 둔 것 (책을 꺼낸 뒤의 배경)",
+    soft: "같은 그림을 흐리게 줄여 둔 것 (책을 펼친 뒤의 배경)",
     width: "그림의 가로",
     height: "그림의 세로",
-    slot: "이달의 책이 꽂힐 자리: 책등의 오른쪽 끝, 선반 윗면, 책의 키",
+    slot: "이달의 책이 꽂힐 자리: 책등의 오른쪽 끝, 선반 윗면, 책의 키, 책등의 두께",
     focus: "스크롤 장면에서 그림이 넘칠 때 보여 줄 곳 (가로 %, 세로 %)",
     bandFocus: "멈춘 장면의 책장 띠에서 보여 줄 곳",
     credit: "페이지 맨 아래에 작게 적는 출처. 직접 찍은 사진으로 바꾸면 지워요",
@@ -272,7 +272,7 @@
       "   차례",
       "    1. 이달의 책        4. 공지",
       "    2. 행사            5. 이용 안내",
-      "    3. 새로 들어온 책    6. 서가와 배치도",
+      "    3. 새로 들어온 책    6. 서가와 배치도 (실제 책장과 칸)",
       "   ============================================================ */",
       "",
       "const LIBRARY_DATA = {",
@@ -372,7 +372,9 @@
     // 4. 공지
     add(
       "  /* 4. 공지: 순서는 상관없어요. 메인 화면에는 최근 " + counts.notices + "개, 공지 페이지에는 모두 나와요.",
-      "        body는 공지 글이에요. 한 칸이 한 문단이고, 없으면 제목과 날짜만 보여요. */",
+      "        body는 공지 글이에요. 한 칸이 한 문단이고, 없으면 제목과 날짜만 보여요.",
+      "        poster가 있는 공지는 도서관 앞에 붙인 안내판 모양으로 보여요. 그때는 body의 한 칸이 안내판의 한 줄이고,",
+      "        [휴관안내]처럼 대괄호로 묶은 줄은 종이 띠 제목, •로 시작하는 줄은 점을 찍은 줄이에요. */",
       "  notices: ["
     );
     byDate(content.notices, -1).forEach(function (notice) {
@@ -405,15 +407,8 @@
     });
     add(
       "    ],",
-      "    loanNote: " + quote(clean(content.guide.loanNote)) + ",",
-      "",
-      "    // 희망 도서 신청: 한 칸이 한 줄",
-      "    request: ["
+      "    loanNote: " + quote(clean(content.guide.loanNote)) + ","
     );
-    fromLines(content.guide.request).forEach(function (line) {
-      add("      " + quote(line) + ",");
-    });
-    add("    ],");
     Object.keys(content.guide.more || {}).forEach(function (name) {
       add("    " + keyName(name) + ": " + literal(content.guide.more[name]) + ",");
     });
@@ -422,28 +417,75 @@
     // 6. 서가와 배치도: 이 화면에서는 고치지 않고 그대로 옮겨 적어요
     add(
       "  /* 6. 서가와 배치도. 내용 편집 화면에서는 바꾸지 않는 부분이에요.",
-      "        분류 번호가 from부터 to까지인 책이 그 서가에 있어요. 책 정보의 \"위치\"가 이걸 보고 정해져요.",
-      "        id는 주소에 쓰는 이름이라 영어와 숫자로만 적어요.",
-      "        map은 배치도에서의 자리예요. 가로 10칸, 세로 6줄짜리 모눈 위에",
-      "        col(왼쪽에서 몇째 칸), row(위에서 몇째 줄), wide(가로 몇 칸), tall(세로 몇 줄)로 적어요. */",
+      "        shelves는 책장이에요. 배치도에 그리고, 책 정보의 \"위치\"와 서가 지도에 이름이 나와요.",
+      "          id      주소에 쓰는 이름 (영어와 숫자). 칸 범위(shelfCells)의 앞부분과 같아요",
+      "          name    화면에 나오는 이름",
+      "          faces   양면 책장의 칸 수 (왼쪽 면과 오른쪽 면에 각각). 1칸이 위쪽 벽 쪽이에요",
+      "          sides   양면 책장의 면에 붙은 이름표 [왼쪽 면, 오른쪽 면]. 책의 위치를 \"M면 3칸\"처럼 이 이름으로 알려 줘요",
+      "          wall    벽 책장. 칸 범위 없이 통으로 그려요. 시리즈물처럼 벽에 꽂힌 책이 있어서,",
+      "                  책 위치를 보여 줄 때마다 벽 책장에도 늘 불을 켜요",
+      "          map     배치도에서의 자리. 모눈 위에 col(왼쪽에서 몇째 칸), row(위에서 몇째 줄),",
+      "                  wide(가로 몇 칸), tall(세로 몇 줄)로 적어요. 모눈의 크기는 가장 먼 자리에 맞춰져요",
+      "        칸 범위(shelfCells)가 없으면 서가마다 적은 분류 번호 from~to로 책의 자리를 정해요. */",
       "  shelves: ["
     );
+    // 이름에서 번호를 뺀 부분("위쪽 벽", "가운데")이 바뀔 때마다 한 줄을 띄우고 무리 이름을 적어요
+    let group = null;
     list(content.keep.shelves).forEach(function (place) {
+      const key = place && place.name ? String(place.name).replace(/\s*\d+번\s*책장$/, "").trim() : "";
+      if (key && key !== group) {
+        const count = list(content.keep.shelves).filter(function (other) {
+          return other && other.name && String(other.name).replace(/\s*\d+번\s*책장$/, "").trim() === key;
+        }).length;
+        if (group !== null) add("");
+        add("    // " + key + " 책장 " + count + "개");
+        group = key;
+      }
       if (place && place.newBooks) {
         add("", "    // 새로 들어온 책(위 3번 목록)은 분류 번호와 상관없이 이 서가에 있다고 보여 줘요");
       }
       add("    " + literal(place) + ",");
     });
-    add(
-      "  ],",
-      "",
-      "  // 배치도에 함께 그리는 곳 (서가가 아닌 곳)",
-      "  places: ["
-    );
-    list(content.keep.places).forEach(function (place) {
-      add("    " + literal(place) + ",");
-    });
     add("  ],");
+
+    // 가운데 책장의 칸 범위: 칸 하나에 한 줄, 책장이 바뀔 때 한 줄을 띄워요
+    const cells = content.keep.shelfCells;
+    if (cells && typeof cells === "object" && !Array.isArray(cells)) {
+      add(
+        "",
+        "  /* 가운데 책장의 칸마다 꽂혀 있는 책의 청구기호 범위: s(처음 책)부터 e(끝 책)까지.",
+        "     이름은 책장 id 뒤에 면(L 왼쪽, R 오른쪽)과 칸 번호를 붙여요(F01-L1).",
+        "     서가 위치 입력 화면에서 복사한 cells를 그대로 붙여 넣으면 돼요(벽 책장 칸은 쓰지 않아요).",
+        "     청구기호는 앞의 분류 번호를 숫자로 먼저 견주고, 같으면 뒷부분을 가나다순으로 견줘요.",
+        "     두 칸 사이에 드는 책은 앞 칸에 있다고 보여 줘요. 청구기호가 숫자로 시작하지 않거나 맨 앞 칸보다",
+        "     앞인 책은 벽 책장에 있다고 보여 줘요. 책 자리를 보여 줄 때는 늘 벽 책장에도 불을 켜요. */",
+        "  shelfCells: {"
+      );
+      let bookcase = null;
+      Object.keys(cells).forEach(function (code) {
+        const owner = String(code).split("-")[0];
+        if (bookcase !== null && owner !== bookcase) add("");
+        bookcase = owner;
+        add("    " + quote(code) + ": " + literal(cells[code]) + ",");
+      });
+      add("  },");
+    } else if (cells !== undefined) {
+      add("", "  shelfCells: " + literal(cells) + ",");
+    }
+
+    add(
+      "",
+      "  // 배치도에 함께 그리는 곳 (서가가 아닌 곳: 입구, 대출대 같은 곳). 자리는 shelves의 map과 같이 적어요"
+    );
+    if (list(content.keep.places).length === 0) {
+      add("  places: [],");
+    } else {
+      add("  places: [");
+      list(content.keep.places).forEach(function (place) {
+        add("    " + literal(place) + ",");
+      });
+      add("  ],");
+    }
 
     // 그 밖에 적혀 있던 값
     Object.keys(content.keep.more || {}).forEach(function (name, index) {
@@ -872,6 +914,9 @@
   }
 
   // 공지
+  // 안내판 모양 공지(poster)의 글칸 도움말. 안내판의 모양과 큰 제목은 data.js의 poster에 적혀 있고, 여기서는 그대로 지켜요
+  const POSTER_HELP = "안내판 모양으로 보이는 공지예요. 한 줄이 안내판의 한 줄이고, [휴관안내]처럼 대괄호로 묶은 줄은 종이 띠 제목, •로 시작하는 줄은 점을 찍은 줄이에요.";
+
   function noticeSummary(notice) {
     const date = isDate(notice.date) ? L.shortDate(L.toDate(notice.date)) + " " : "";
     return date + (clean(notice.title) || "제목 없는 공지");
@@ -892,7 +937,7 @@
       fields.append(
         makeField(notice, "date", "날짜", { kind: "date", after: fold.rename }),
         makeField(notice, "title", "제목", { after: fold.rename }),
-        makeField(notice, "body", "글", { kind: "area", rows: 4, help: "한 줄이 한 문단이에요. 비워 두면 제목과 날짜만 보여요." })
+        makeField(notice, "body", "글", { kind: "area", rows: notice.more.poster ? 7 : 4, help: notice.more.poster ? POSTER_HELP : "한 줄이 한 문단이에요. 비워 두면 제목과 날짜만 보여요." })
       );
       const foot = el("div", "edit-foot");
       foot.append(fold.remove);
@@ -1080,8 +1125,7 @@
     const box = byId("guide-texts");
     box.textContent = "";
     box.append(
-      makeField(model.guide, "loanNote", "대출·반납 안내 아래에 덧붙이는 글", { kind: "area", rows: 2 }),
-      makeField(model.guide, "request", "희망 도서 신청", { kind: "area", rows: 4, help: "한 줄이 화면의 한 줄이에요." })
+      makeField(model.guide, "loanNote", "대출·반납 안내 아래에 덧붙이는 글", { kind: "area", rows: 2 })
     );
   }
 
@@ -1458,7 +1502,7 @@
         loan: content.loan.map(function (item) {
           return { id: newId(), name: text(item.name), value: text(item.value) };
         }),
-        guide: { id: "guide", loanNote: text(content.guide.loanNote), request: text(content.guide.request), more: content.guide.more && typeof content.guide.more === "object" ? content.guide.more : {} },
+        guide: { id: "guide", loanNote: text(content.guide.loanNote), more: content.guide.more && typeof content.guide.more === "object" ? content.guide.more : {} },
         // 고치지 않는 부분은 늘 지금 사이트의 것을 써요
         keep: original.keep,
       },

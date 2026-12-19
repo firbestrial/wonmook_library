@@ -67,6 +67,9 @@
   // 한글 첫 글자의 첫소리: "하늘" → "ㅎ". 영어는 소문자 한 글자, 그 밖에는 빈 글
   const FIRST_SOUNDS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 
+  // 분류 번호 첫 자리의 이름 (한국십진분류)
+  const CLASS_NAMES = ["총류", "철학", "종교", "사회과학", "자연과학", "기술과학", "예술", "언어", "문학", "역사"];
+
   function firstSound(text) {
     const letter = String(text || "").trim().charAt(0);
     const code = letter.charCodeAt(0);
@@ -83,9 +86,126 @@
     return author.charAt(0).toUpperCase() + (10 + (sum % 90)) + firstSound(book.title);
   }
 
-  // 분류 번호를 보고 서가를 정해요. 새로 들어온 책을 새 책 서가로 옮기는 일은 아래 2에서 해요
+  /* 서가: 책이 꽂힌 자리를 정해요 ---------------------------------
+     도서관의 실제 배치(data.js 6번)에서는 가운데 양면 책장의 칸마다 청구기호 범위(shelfCells)가 있어요.
+     책의 청구기호가 든 칸이 그 책의 자리예요. 청구기호가 숫자로 시작하지 않거나 맨 앞 칸보다 앞이면
+     벽 책장에 있다고 봐요 (벽 책장은 칸 범위 없이 통으로 다뤄요. 시리즈물처럼 벽에 꽂힌 책이 있어요).
+     칸 범위가 없는 예전 모양의 data.js(서가마다 분류 번호 from~to)도 그대로 읽어요. */
+
+  // 청구기호 견주기: 앞의 분류 번호는 숫자로, 같으면 뒷부분(저자 기호)을 가나다순으로.
+  // 서가 위치 입력 화면과 같은 규칙이에요
+  const collator = typeof Intl !== "undefined" && Intl.Collator ? new Intl.Collator("ko", { numeric: true }) : null;
+
+  // "813.7-손66ㅇ"과 "813.7 손66ㅇ"과 "813.7손66ㅇ"은 같은 청구기호로 봐요
+  function splitCall(text) {
+    const call = String(text || "").trim().replace(/\s+/g, " ");
+    const parts = /^(\d+(?:\.\d+)?)[\s\-_/]*(.*)$/.exec(call);
+    return parts ? { n: parseFloat(parts[1]), number: parts[1], rest: parts[2] } : { n: Infinity, number: "", rest: call };
+  }
+
+  function compareCall(a, b, numberOnly) {
+    if (a.n !== b.n) return a.n < b.n ? -1 : 1;
+    if (numberOnly) return 0;
+    if (collator) return collator.compare(a.rest, b.rest);
+    return a.rest < b.rest ? -1 : a.rest > b.rest ? 1 : 0;
+  }
+
+  const FACES = { L: "왼쪽", R: "오른쪽" };
+
+  // 양면 책장의 면 이름: 이름표(sides)가 있으면 "M면", 없으면 "왼쪽 면"
+  function faceName(bookcase, face) {
+    const sides = bookcase && Array.isArray(bookcase.sides) ? bookcase.sides : [];
+    const label = String(sides[face === "R" ? 1 : 0] || "").trim();
+    return label ? label + "면" : FACES[face] + " 면";
+  }
+  const walls = shelves.filter(function (shelf) {
+    return shelf.wall;
+  });
+  // 벽 책장 전체를 가리키는 자리 (guide.html#shelf-wall)
+  const wallPlace = walls.length ? { id: "wall", name: "벽 책장", wall: true } : null;
+
+  // 가운데 책장의 칸들: 처음 책의 청구기호 순서로 줄 세워 둬요
+  const cells = [];
+  const cellData = data.shelfCells && typeof data.shelfCells === "object" ? data.shelfCells : {};
+  Object.keys(cellData).forEach(function (code) {
+    const parts = /^([A-Za-z0-9]+)-([LR])(\d+)$/.exec(code);
+    const range = cellData[code];
+    if (!parts || !range || !range.s || !range.e) return;
+    const bookcase = shelves.filter(function (shelf) {
+      return shelf.id === parts[1] && shelf.faces;
+    })[0];
+    if (!bookcase) return;
+    cells.push({
+      s: splitCall(range.s),
+      e: splitCall(range.e),
+      bookcase: bookcase,
+      place: {
+        id: code,
+        name: shelfName(bookcase) + " " + faceName(bookcase, parts[2]) + " " + Number(parts[3]) + "칸",
+        bookcase: bookcase,
+        face: parts[2],
+        cell: Number(parts[3]),
+      },
+    });
+  });
+  cells.sort(function (a, b) {
+    return compareCall(a.s, b.s) || compareCall(a.e, b.e);
+  });
+
+  // 책장 하나 전체를 가리키는 자리 (분류 번호만 있어서 칸까지는 모를 때)
+  function bookcasePlace(bookcase) {
+    return { id: bookcase.id, name: shelfName(bookcase), bookcase: bookcase };
+  }
+
+  // 처음 책이 이 청구기호보다 앞이거나 같은 칸 가운데 마지막 칸의 순서. 없으면 -1
+  function lastStartingBefore(call, numberOnly) {
+    let low = 0, high = cells.length - 1, at = -1;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      if (compareCall(cells[middle].s, call, numberOnly) <= 0) {
+        at = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return at;
+  }
+
+  // 청구기호가 든 칸의 자리. 맨 앞 칸보다 앞이면 null
+  // 두 칸 사이에 드는 책(앞 칸의 끝 책과 다음 칸의 처음 책 사이)은 앞 칸의 끝에 꽂혀 있다고 봐요.
+  // 칸 범위는 적을 때 꽂혀 있던 처음과 끝 책이라, 그때 빌려 간 책이나 새로 들어온 책은 칸 사이에 들어요
+  function cellPlace(callNumber) {
+    const call = splitCall(callNumber);
+    if (call.n === Infinity || cells.length === 0) return null;
+    if (call.rest) {
+      const at = lastStartingBefore(call, false);
+      if (at < 0) return null;
+      for (let i = at; i >= 0 && i >= at - 3; i -= 1) {
+        if (compareCall(call, cells[i].e) <= 0) return cells[i].place;
+      }
+      return cells[at].place;
+    }
+    // 분류 번호만 있을 때: 그 번호가 드는 칸이 한 칸이면 그 칸, 여러 칸이면 첫 칸의 책장
+    const found = cells.filter(function (cell) {
+      return compareCall(cell.s, call, true) <= 0 && compareCall(call, cell.e, true) <= 0;
+    });
+    if (found.length === 1) return found[0].place;
+    if (found.length > 1) return bookcasePlace(found[0].bookcase);
+    const at = lastStartingBefore(call, true);
+    return at < 0 ? null : cells[at].place;
+  }
+
+  // 청구기호만으로 자리 찾기 (칸 범위가 있을 때만. 없으면 null)
+  function placeOf(callNumber) {
+    if (!cells.length || !callNumber) return null;
+    return cellPlace(callNumber) || wallPlace;
+  }
+
+  // 책의 자리. 새로 들어온 책을 새 책 서가로 옮기는 일은 아래 2에서 해요
   // (제목이 같은 책이 여럿이면 그중 어느 책이 새 책인지 가려야 해서요)
-  function shelfFor(book) {
+  function shelfFor(book, callNumber) {
+    if (cells.length) return placeOf(callNumber);
     const number = Math.floor(parseFloat(book.kdc));
     for (let i = 0; i < shelves.length; i += 1) {
       const shelf = shelves[i];
@@ -98,17 +218,59 @@
     return shelf ? shelf.name || shelf.id + " 서가" : "";
   }
 
-  // 서가 지도에서 그 서가를 가리키는 주소
+  // 서가 지도에서 그 자리를 가리키는 주소
   function shelfLink(shelf) {
     return shelf ? "guide.html#shelf-" + shelf.id : "guide.html#map";
   }
 
-  // 서가의 분류 번호 범위: "800~812"
+  // 주소의 이름(F07-L3, F07, wall, 예전 모양의 C1)으로 자리를 찾아요. 서가 지도가 써요
+  function placeById(id) {
+    if (!id) return null;
+    if (id === "wall") return wallPlace;
+    for (let i = 0; i < cells.length; i += 1) {
+      if (cells[i].place.id === id) return cells[i].place;
+    }
+    const shelf = shelves.filter(function (item) {
+      return item.id === id;
+    })[0];
+    if (!shelf) return null;
+    if (shelf.wall) return wallPlace;
+    return shelf.faces ? bookcasePlace(shelf) : shelf;
+  }
+
+  // 서가의 분류 번호 범위: "800~812". 가운데 책장은 칸 범위의 처음과 끝
   function shelfRange(shelf) {
-    if (!shelf || shelf.newBooks) return "";
+    if (!shelf || shelf.newBooks || shelf.wall) return "";
+    if (shelf.faces) {
+      const own = cells.filter(function (cell) {
+        return cell.bookcase === shelf;
+      });
+      if (own.length === 0) return "";
+      let first = own[0].s, last = own[0].e;
+      own.forEach(function (cell) {
+        if (compareCall(cell.s, first) < 0) first = cell.s;
+        if (compareCall(cell.e, last) > 0) last = cell.e;
+      });
+      return first.number === last.number ? first.number : first.number + "~" + last.number;
+    }
     const from = String(shelf.from).padStart(3, "0");
     const to = String(shelf.to).padStart(3, "0");
     return from === to ? from : from + "~" + to;
+  }
+
+  // 가운데 책장에 있는 책의 분류: "총류, 철학"
+  function shelfClasses(shelf) {
+    const range = shelfRange(shelf).split("~");
+    if (!shelf || !shelf.faces || !range[0]) return "";
+    const first = Math.floor(parseFloat(range[0]) / 100), last = Math.floor(parseFloat(range[range.length - 1]) / 100);
+    const names = [];
+    for (let i = first; i <= last && i <= 9; i += 1) names.push(CLASS_NAMES[i]);
+    return names.join(", ");
+  }
+
+  // 책 정보의 "위치"에 덧붙이는 말: 가운데 책장에 있어도 시리즈물은 벽 책장에 있을 수 있어요
+  function wallNote(place) {
+    return wallPlace && place && !place.wall && place.bookcase ? "시리즈물은 벽 책장에 있을 수도 있어요." : "";
   }
 
   // 대출 중인 책이 돌아오는 날. 숫자는 "오늘부터 며칠 뒤"(예시 자료), 글은 "2026-12-24" 같은 날짜예요.
@@ -206,7 +368,8 @@
       return a - b;
     });
     const inside = hasStatus ? Math.min(copies - due.length, Math.max(0, Math.floor(Number(book.inside)) || 0)) : 0;
-    const shelf = shelfFor(book);
+    const callNumber = callNumberOf(book, kdc);
+    const shelf = shelfFor(book, callNumber);
     return {
       title: String(book.title || "").trim(),
       author: String(book.author || "").trim(),
@@ -216,8 +379,8 @@
       summary: book.summary || "",           // 책 소개 한두 문장
       cover: book.cover || "",
       kdc: kdc,                              // 분류 번호 (없으면 빈 글)
-      callNumber: callNumberOf(book, kdc),
-      shelf: shelf,
+      callNumber: callNumber,
+      shelf: shelf,                          // 꽂혀 있는 자리 (가운데 책장의 칸, 벽 책장, 예전 모양의 서가)
       shelfName: shelfName(shelf),
       copies: copies,                        // 도서관에 있는 권수
       available: copies - due.length - inside,   // 지금 빌릴 수 있는 권수
@@ -882,6 +1045,14 @@
 
   /* 4. 화면에 쓰는 조각 ---------------------------------------- */
 
+  // 책 정보의 "위치" 칸: "가운데 7번 책장 왼쪽 면 3칸"과 그 아래 "시리즈물은 벽 책장에 있을 수도 있어요." 한 줄
+  function whereLine(place) {
+    const box = L.el("span", "where", shelfName(place) + (place.label ? " (" + place.label + ")" : ""));
+    const note = wallNote(place);
+    if (note) box.append(" ", L.el("span", "where-note", note));
+    return box;
+  }
+
   // 대출 상태 배지: "대출 가능", "대출 중", 빌려 갈 수 없는 책만 남았으면 "도서관에서만".
   // 목록에 대출 상태가 없으면(hasStatus가 false) 배지를 만들지 않고 null을 돌려줘요
   const INSIDE = "도서관에서만";
@@ -945,8 +1116,15 @@
     suggest: suggest,
     similar: similar,
     shelfName: shelfName,
+    faceName: faceName,
     shelfLink: shelfLink,
     shelfRange: shelfRange,
+    shelfClasses: shelfClasses,
+    placeById: placeById,
+    placeOf: placeOf,
+    wallNote: wallNote,
+    whereLine: whereLine,
+    walls: walls,
     statusBadge: statusBadge,
     statusDetail: statusDetail,
     copyStates: copyStates,

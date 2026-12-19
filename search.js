@@ -172,7 +172,7 @@
       classBox.value = state.kdc;
     }
 
-    // 처음 값이 아닌 것을 고른 칸은 파랗게 표시해요
+    // 처음 값이 아닌 것을 고른 칸은 옅은 초록으로 표시해요
     function mark(box, isSet) {
       box.parentNode.classList.toggle("is-set", isSet);
     }
@@ -205,11 +205,7 @@
       }
 
       // 어디에도 없는 경우: 글자가 조금 틀렸을 수 있으니 비슷한 책을 보여 줘요
-      const request = el("a", null, "희망 도서로 신청");
-      request.href = "guide.html#request";
-      const lead = el("p");
-      lead.append("찾는 책이 없어요. 다른 낱말로 찾아보거나 ", request, "해 보세요.");
-      row.append(lead);
+      row.append(el("p", null, "찾는 책이 없어요. 다른 낱말로 찾아보세요."));
 
       const near = C.similar(state.q, 3);
       if (near.length > 0) {
@@ -625,7 +621,7 @@
     addInfo(rows, "ISBN", book.isbn);
     addInfo(rows, "청구기호", C.callNumberLabel(book, false));
     if (book.shelf) {
-      addInfo(rows, "위치", book.shelfName + (book.shelf.label ? " (" + book.shelf.label + ")" : ""));
+      addInfo(rows, "위치", C.whereLine(book.shelf));
     }
 
     const badge = C.statusBadge(book);

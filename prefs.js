@@ -64,7 +64,7 @@
 
     // 휴대폰 브라우저의 주소창 색도 바탕색에 맞춰요
     var bar = document.querySelector('meta[name="theme-color"]');
-    if (bar) bar.setAttribute("content", dark ? "#111419" : "#F3F4F6");
+    if (bar) bar.setAttribute("content", dark ? "#151614" : "#F4F3EF");
 
     if (settings.fontSize === "normal") root.removeAttribute("data-font");
     else root.setAttribute("data-font", settings.fontSize);
