@@ -453,7 +453,7 @@
     return sides.length >= 2 && sides[0] && sides[1] ? sides.slice(0, 2) : [];
   }
 
-  // 찾는 책이 있는 책장을 크게: 칸마다 꽂힌 책의 청구기호 범위를 적은 표. 찾는 칸은 파랗게.
+  // 찾는 책이 있는 책장을 크게: 칸마다 꽂힌 책의 청구기호 범위를 적은 표. 찾는 칸은 초록으로.
   // 배치도의 칸은 휴대폰에서 아주 가늘어서, 어느 면의 몇째 칸인지는 이 표로 봐요
   function showBookcase(zoom, spot) {
     const bookcase = spot.bookcase;
@@ -566,14 +566,14 @@
         mark("side-" + spot.bookcase.id + "-" + spot.face, "is-here");   // 배치도 위의 면 이름표도
       }
       mark("row-" + spot.bookcase.id, "is-here");
-      message = "찾는 책은 " + spot.name + "에 있어요. 배치도와 표에 파랗게 표시했어요.";
+      message = "찾는 책은 " + spot.name + "에 있어요. 배치도와 표에 초록으로 표시했어요.";
       if (zoom) showBookcase(zoom, spot);
     } else {
       // 칸 범위가 없는 예전 모양의 서가
       if (!document.getElementById("spot-" + spot.id)) return;
       mark("spot-" + spot.id, "is-here");
       mark("row-" + spot.id, "is-here");
-      message = "찾는 책은 " + C.shelfName(spot) + "에 있어요. 배치도와 표에 파랗게 표시했어요.";
+      message = "찾는 책은 " + C.shelfName(spot) + "에 있어요. 배치도와 표에 초록으로 표시했어요.";
     }
     if (C.walls.length) {
       C.walls.forEach(function (wall) {

@@ -172,7 +172,7 @@
       classBox.value = state.kdc;
     }
 
-    // 처음 값이 아닌 것을 고른 칸은 파랗게 표시해요
+    // 처음 값이 아닌 것을 고른 칸은 옅은 초록으로 표시해요
     function mark(box, isSet) {
       box.parentNode.classList.toggle("is-set", isSet);
     }

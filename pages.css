@@ -20,10 +20,8 @@
 }
 
 .page-head h1 {
-  font-size: clamp(1.75rem, 1.45rem + 1.3vw, 2.25rem);
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem);
+  line-height: 1.25;
 }
 
 .page-lead {
@@ -53,61 +51,77 @@
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 2px;
   background: transparent;
   color: var(--muted-on-bg);
-  font-weight: 600;
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
   cursor: pointer;
-  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+  transition: color 0.2s var(--ease-out), text-decoration-color 0.2s var(--ease-out);
 }
 
 .choice:hover {
-  background: var(--hover-wash);
   color: var(--text);
+  text-decoration-color: var(--line);
 }
 
-.choice[aria-pressed="true"] {   /* 지금 고른 것 */
-  background: var(--badge-bg);
-  color: var(--accent);
+.choice[aria-pressed="true"] {   /* 지금 고른 것: 초록 밑줄 */
+  color: var(--text);
+  font-weight: 700;
+  text-decoration-color: var(--accent);
 }
 
-/* 대출 상태 배지 */
+/* 대출 상태: 색 글씨 앞에 작은 네모 하나. 알약 모양 배지는 쓰지 않아요 */
 .status {
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   flex: none;
-  padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 0.875rem;
+  padding: 2px 0;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
 }
 
+.status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+
 .status--ok {
-  background: var(--ok-bg);
   color: var(--ok);
 }
 
 .status--out {
-  background: var(--out-bg);
   color: var(--out);
 }
 
 .status--inside {              /* 도서관에서만: 빌려 갈 수 없는 책 */
-  background: var(--bg);
   color: var(--text);
 }
 
-/* 청구기호 라벨 */
+.status--inside::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* 청구기호: 책등에 붙이는 라벨처럼 흰 종이에 가는 테두리 */
 .callno {
   display: inline-block;
-  padding: 3px 9px;
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
+  padding: 2px 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 1px;
+  background: var(--label);
+  color: #1B1D21;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -121,7 +135,7 @@
   min-height: 48px;
   padding: 0 22px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
@@ -190,7 +204,7 @@
   min-height: 48px;
   padding: 0 16px;
   border: 1px solid var(--field-line);
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--card);
 }
 
@@ -218,16 +232,17 @@
   cursor: pointer;
 }
 
-/* 다른 페이지에서 넘어와 가리킨 항목 */
+/* 다른 페이지에서 넘어와 가리킨 항목: 옅은 초록을 양옆으로 조금 넓게 깔아요 */
 .is-target {
-  box-shadow: 0 0 0 2px var(--accent), var(--shadow-card);
+  background: var(--badge-bg);
+  box-shadow: -12px 0 0 var(--badge-bg), 12px 0 0 var(--badge-bg);
 }
 
 .group-title {
-  margin: 0 4px 12px;
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--rule-ink);
+  font-size: 1.25rem;
 }
 
 
@@ -239,16 +254,25 @@
 
 .event-rows {
   display: grid;
-  gap: 12px;
+  gap: 0;
 }
 
-.event-row {
+.event-row {                   /* 칸 없이 줄로: 날짜 | 이름, 장소, 설명 */
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  padding: 24px 28px;
+  padding: 22px 0 24px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   scroll-margin-top: 24px;
+}
+
+.event-row.is-target {          /* 메인 화면에서 누르고 온 행사: 줄 전체에 옅은 초록 */
+  background: var(--badge-bg);
+  box-shadow: -12px 0 0 var(--badge-bg), 12px 0 0 var(--badge-bg);
 }
 
 .event-row .event-date {
@@ -265,8 +289,13 @@
 
 
 /* 4. 공지 ---------------------------------------------------- */
-.notice-page {
-  padding: 8px 32px;
+.notice-page {                 /* 칸 없이 굵은 위 줄과 가는 줄로 */
+  padding: 0;
+  border: 0;
+  border-top: 2px solid var(--rule-ink);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 
 .notice-item {
@@ -286,7 +315,7 @@
 }
 
 summary.notice-row {
-  border-radius: 8px;
+  border-radius: 4px;
   cursor: pointer;
   list-style: none;
 }
@@ -328,6 +357,7 @@ details[open] .notice-chevron {
 }
 
 .notice-item.is-target {
+  background: transparent;
   box-shadow: none;
 }
 
@@ -481,12 +511,12 @@ details[open] .notice-chevron {
 /* 자동 완성: 검색창 아래에 떠 있는 목록 */
 .suggest {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  left: 0;
+  top: calc(100% + 10px);        /* 검색창 테두리(2px) 바깥에서 8px 아래, 검색창과 같은 폭 */
+  right: -2px;
+  left: -2px;
   z-index: 5;
   padding: 8px;
-  border-radius: 16px;
+  border-radius: 4px;
   background: var(--card);
   box-shadow: var(--shadow-float);
 }
@@ -498,7 +528,7 @@ details[open] .notice-chevron {
   gap: 16px;
   min-height: 44px;
   padding: 6px 14px;
-  border-radius: 10px;
+  border-radius: 4px;
   cursor: pointer;
 }
 
@@ -522,7 +552,7 @@ details[open] .notice-chevron {
   color: var(--muted);
 }
 
-.suggest-item.is-active .suggest-kind {   /* 파란 바탕 위에서는 회색 글씨가 흐려서 파랑으로 */
+.suggest-item.is-active .suggest-kind {   /* 옅은 초록 바탕 위에서는 회색 글씨가 흐려서 초록으로 */
   color: var(--accent);
 }
 
@@ -561,7 +591,7 @@ details[open] .notice-chevron {
   min-height: 44px;
   padding: 0 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: transparent;
   font-size: 0.9375rem;
   color: var(--muted-on-bg);
@@ -601,7 +631,7 @@ details[open] .notice-chevron {
   margin-left: 8px;
 }
 
-/* 고르는 칸: 흰 바탕에 글자와 화살표만. 처음 값이 아닌 것을 고르면 파랗게 바뀌어요 */
+/* 고르는 칸: 흰 바탕에 글자와 화살표만. 처음 값이 아닌 것을 고르면 초록으로 바뀌어요 */
 .filter {
   position: relative;
   display: inline-flex;
@@ -613,7 +643,7 @@ details[open] .notice-chevron {
   min-height: 44px;
   padding: 0 34px 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--card);
   font-weight: 600;
   cursor: pointer;
@@ -627,7 +657,7 @@ details[open] .notice-chevron {
   color: var(--accent);
 }
 
-.filter option {               /* 펼친 목록은 고른 뒤의 파란색을 따라가지 않게 */
+.filter option {               /* 펼친 목록은 고른 뒤의 초록을 따라가지 않게 */
   background: var(--card);
   color: var(--text);
 }
@@ -658,8 +688,13 @@ details[open] .notice-chevron {
   background: var(--badge-bg);
 }
 
-.result-list {
-  padding: 8px 28px;
+.result-list {                 /* 칸 없이 굵은 위 줄과 가는 줄로 */
+  padding: 0;
+  border: 0;
+  border-top: 2px solid var(--rule-ink);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 
 .result {
@@ -680,12 +715,12 @@ details[open] .notice-chevron {
 }
 
 .cover--mini {                 /* 목록의 작은 표지: 글씨 없이 색만 */
-  border-radius: 3px 6px 6px 3px;
-  box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.1);
+  border-radius: 1px;
 }
 
 .cover--mini .cover-title,
-.cover--mini .cover-author {
+.cover--mini .cover-author,
+.cover--mini .cover-label {
   display: none;
 }
 
@@ -729,7 +764,7 @@ details[open] .notice-chevron {
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 4px;
   background: transparent;
   cursor: pointer;
 }
@@ -747,7 +782,7 @@ details[open] .notice-chevron {
   align-items: center;
   gap: 0 12px;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-weight: 400;
   text-decoration: none;
 }
@@ -767,7 +802,7 @@ details[open] .notice-chevron {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 /* 결과가 많을 때: 몇 권을 보고 있는지와, 나머지를 이어서 보여 주는 버튼 */
@@ -798,10 +833,8 @@ details[open] .notice-chevron {
 }
 
 .book-detail h1 {
-  font-size: clamp(1.5rem, 1.25rem + 1.1vw, 2rem);
-  font-weight: 800;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem);
+  line-height: 1.3;
 }
 
 .book-detail-author {
@@ -1010,7 +1043,7 @@ details[open] .notice-chevron {
   grid-template-rows: repeat(var(--floor-rows, 6), minmax(48px, auto));
   gap: 8px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 4px;
   background: var(--bg);
 }
 
@@ -1019,7 +1052,7 @@ details[open] .notice-chevron {
   place-items: center;
   min-width: 0;
   padding: 6px 2px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--field-line);   /* 서가의 테두리: 바탕과 3:1 넘게 */
   font-size: 0.9375rem;
@@ -1129,7 +1162,7 @@ details[open] .notice-chevron {
   color: var(--accent);
 }
 
-/* 찾는 책이 있는 책장을 크게 그린 표: 칸마다 청구기호 범위, 찾는 칸은 파랗게 */
+/* 찾는 책이 있는 책장을 크게 그린 표: 칸마다 청구기호 범위, 찾는 칸은 초록으로 */
 .case-zoom {
   margin-top: 16px;
 }
@@ -1161,7 +1194,7 @@ details[open] .notice-chevron {
 
 .case-zoom-table td {
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--bg);
   font-size: 0.875rem;
   line-height: 1.45;
@@ -1206,18 +1239,24 @@ details[open] .notice-chevron {
 /* 9. 설정 ---------------------------------------------------- */
 .setting-list {
   display: grid;
-  gap: 16px;
+  gap: 0;
   max-width: 760px;
 }
 
-.setting {
-  padding: 26px 32px 28px;
+.setting {                     /* 칸 없이 줄로 나눈 설정 하나 */
+  padding: 24px 0 26px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.setting:first-of-type {
+  border-top: 2px solid var(--rule-ink);
 }
 
 .setting h2 {
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: 1.1875rem;
 }
 
 .setting-help {
@@ -1262,7 +1301,7 @@ details[open] .notice-chevron {
   align-items: center;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 14px;
+  border-radius: 4px;
   box-shadow: inset 0 0 0 1px var(--field-line);
   font-weight: 600;
   transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
@@ -1325,12 +1364,12 @@ details[open] .notice-chevron {
   .event-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    padding: 20px 22px 22px;
+    padding: 18px 0 20px;
   }
 
   /* 공지 */
   .notice-page {
-    padding: 4px 20px;
+    padding: 0;
   }
 
   .notice-row {
@@ -1354,7 +1393,7 @@ details[open] .notice-chevron {
   }
 
   .result-list {
-    padding: 4px 20px;
+    padding: 0;
   }
 
   .result {
@@ -1426,11 +1465,11 @@ details[open] .notice-chevron {
   .floor {
     gap: 4px;
     padding: 8px;
-    border-radius: 14px;
+    border-radius: 4px;
   }
 
   .floor-spot {
-    border-radius: 8px;
+    border-radius: 4px;
     font-size: min(0.8125rem, 3.6vw);
   }
 
@@ -1457,7 +1496,7 @@ details[open] .notice-chevron {
 
   /* 설정 */
   .setting {
-    padding: 22px 20px 24px;
+    padding: 22px 0 24px;
   }
 }
 
@@ -1517,6 +1556,13 @@ details[open] .notice-chevron {
 @media print {
   .page-head {
     padding-top: 24px;
+  }
+
+  /* 여러 쪽에 걸치는 목록은 인쇄한 표처럼 위아래를 굵은 먹 줄로 닫아요. 쪽마다 위에서 열고 아래에서 닫아요
+     (가는 줄은 종이에서 흐려서 쪽 끝이 열려 보여요) */
+  .result-list,
+  .notice-page {
+    border-bottom: 2px solid var(--rule-ink);
   }
 
   .page-first {

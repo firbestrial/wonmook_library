@@ -38,17 +38,17 @@
 
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-  // 임시 표지 색 8가지. 제목을 보고 그중 하나로 정해요 (아래 coverColor).
-  // from, to: 그라데이션 두 색 / ink: 글자색 / dot: 동그라미 색
+  // 임시 표지 색 8가지: 양장본을 싸는 천 같은 짙은 색. 제목을 보고 그중 하나로 정해요 (아래 coverColor).
+  // from: 표지 바탕 / ink: 글자색
   const COVER_COLORS = [
-    { from: "#B5493A", to: "#7F2A1F", ink: "#FFFFFF", dot: "#F6E2B8" }, // 벽돌색
-    { from: "#3C4A5C", to: "#1E2732", ink: "#FFFFFF", dot: "#E8EDF3" }, // 청회색
-    { from: "#1F2E63", to: "#0E1638", ink: "#FFFFFF", dot: "#F4D88A" }, // 남색
-    { from: "#E4B95B", to: "#CD9B33", ink: "#231A05", dot: "#FFF6DC" }, // 겨자색 (어두운 글자)
-    { from: "#4F7A62", to: "#2C4A3A", ink: "#FFFFFF", dot: "#E3F1E6" }, // 초록
-    { from: "#7A5BA8", to: "#4A3470", ink: "#FFFFFF", dot: "#EFE6FA" }, // 보라
-    { from: "#2D6F78", to: "#17424A", ink: "#FFFFFF", dot: "#DDF1F2" }, // 청록
-    { from: "#8A3F56", to: "#592336", ink: "#FFFFFF", dot: "#F8E1E8" }, // 자주
+    { from: "#7A3A2D", ink: "#F3F1EA" }, // 적갈색
+    { from: "#3E4B57", ink: "#F3F1EA" }, // 청회색
+    { from: "#29344C", ink: "#F3F1EA" }, // 남색
+    { from: "#6B5A2E", ink: "#F3F1EA" }, // 황갈색
+    { from: "#34503F", ink: "#F3F1EA" }, // 초록
+    { from: "#56404F", ink: "#F3F1EA" }, // 팥색
+    { from: "#2E5357", ink: "#F3F1EA" }, // 청록
+    { from: "#2F2E2B", ink: "#F3F1EA" }, // 먹색
   ];
 
   // 제목 → 표지 색 번호(0~7). 같은 책은 어느 페이지에서나 같은 색이 나와요
@@ -183,12 +183,19 @@
     const color = COVER_COLORS[colorIndex];
     cover.classList.remove("cover--image");
     cover.style.setProperty("--cover-from", color.from);
-    cover.style.setProperty("--cover-to", color.to);
     cover.style.setProperty("--cover-ink", color.ink);
-    cover.style.setProperty("--cover-dot", color.dot);
     // 제목과 저자는 표지 옆의 글이 이미 알려 주니까, 임시 표지는 낭독기가 건너뛰어요
     hideFromReader(cover);
     cover.append(el("span", "cover-title", book.title), el("span", "cover-author", book.author));
+    // 청구기호를 알면 도서관 라벨처럼 아래에 붙여요: 첫 줄은 분류 번호, 둘째 줄은 저자 기호
+    const call = String(book.callNumber || "").trim();
+    if (call) {
+      const label = el("span", "cover-label");
+      const cut = call.search(/\s/);
+      label.append(el("span", null, cut > 0 ? call.slice(0, cut) : call));
+      if (cut > 0) label.append(el("span", null, call.slice(cut).trim()));
+      cover.append(label);
+    }
   }
 
 
